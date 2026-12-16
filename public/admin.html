@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Admin | Biru Garage</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B1230">
+  <link rel="icon" href="/aset/logo-ikon.svg">
+  <link rel="apple-touch-icon" href="/aset/logo-profil.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/dasar.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <main class="masuk">
+    <div class="masuk-gelap">
+      <img src="/aset/logo-putih.svg" alt="Biru Garage" height="26">
+      <p class="masuk-judul">Kelola stok,<br><span>dari mana saja.</span></p>
+      <p class="masuk-catatan">Khusus admin Biru Garage</p>
+    </div>
+
+    <div class="masuk-isi">
+      <p id="galat" role="alert" hidden></p>
+      <p id="status" role="status" aria-live="polite" hidden></p>
+
+      <section id="memeriksa">
+        <h1 tabindex="-1">Memeriksa sesi…</h1>
+        <p role="status" aria-busy="true">Memuat…</p>
+      </section>
+
+      <section id="belum-config" hidden>
+        <h1 tabindex="-1">Admin belum tersambung</h1>
+        <p>Isian di <code>public/config.js</code> masih berupa contoh, jadi halaman ini belum bisa masuk ke Supabase.</p>
+        <p>Buka <code>docs/PASANG.md</code> bab 6 untuk mengisi alamat project dan kunci publiknya.</p>
+      </section>
+
+      <section id="sdk-gagal" hidden>
+        <h1 tabindex="-1">Komponen login gagal dimuat</h1>
+        <p>Pustaka Supabase tidak termuat, biasanya karena koneksi terputus atau berkas diblokir.</p>
+        <p><button type="button" id="muat-ulang" class="tombol tombol-aksi">Muat ulang halaman</button></p>
+      </section>
+
+      <section id="masuk" hidden>
+        <h1 tabindex="-1">Masuk admin</h1>
+        <form id="form-masuk">
+          <label>Email<input name="email" type="email" required autocomplete="username" spellcheck="false" autocapitalize="none"></label>
+          <label>Kata sandi<input name="password" type="password" required autocomplete="current-password"></label>
+          <button type="submit" class="tombol tombol-aksi">Masuk</button>
+        </form>
+        <p class="kecil">Lupa kata sandi? Hubungi pemilik akun.</p>
+        <p><a href="/">Kembali ke website</a></p>
+      </section>
+
+      <section id="daftar" hidden>
+        <h1 tabindex="-1">Daftarkan authenticator</h1>
+        <p>Pindai kode di bawah dengan aplikasi authenticator, lalu ketik kode 6 angka yang muncul.</p>
+        <img id="qr" alt="Kode QR pendaftaran authenticator" width="240" height="240">
+        <p>Tidak bisa memindai? Ketik kode ini di aplikasi:</p>
+        <p class="rahasia-baris"><code id="rahasia"></code> <button type="button" id="salin">Salin</button></p>
+        <p class="peringatan">Kode ini hanya tampil sekali. Jangan difoto atau dikirim lewat chat.</p>
+        <form id="form-daftar">
+          <label>Kode 6 angka<input name="kode-daftar" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autocomplete="one-time-code"></label>
+          <button type="submit" class="tombol tombol-aksi">Aktifkan</button>
+        </form>
+        <button type="button" id="daftar-ulang" hidden>Buat kode baru</button>
+      </section>
+
+      <section id="kode" hidden>
+        <h1 tabindex="-1">Kode authenticator</h1>
+        <p>Masukkan 6 angka dari aplikasi authenticator Anda.</p>
+        <form id="form-kode">
+          <label>Kode 6 angka<input name="kode-masuk" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autocomplete="one-time-code"></label>
+          <button type="submit" class="tombol tombol-aksi">Verifikasi</button>
+        </form>
+        <button type="button" id="keluar-kode">Keluar</button>
+      </section>
+
+      <section id="pemilih" hidden>
+        <h1 tabindex="-1">Pilih authenticator</h1>
+        <p>Akun ini punya lebih dari satu authenticator terdaftar. Pilih yang sedang Anda pakai.</p>
+        <div id="daftar-faktor"></div>
+        <button type="button" id="keluar-pemilih">Keluar</button>
+      </section>
+
+      <section id="panel" hidden>
+        <h1 tabindex="-1">Halo, admin</h1>
+        <p>Anda masuk sebagai <span id="email-panel"></span>.</p>
+        <div class="kartu">
+          <h2>Stok mobil</h2>
+          <p>Pengelolaan stok akan tersedia di tugas berikutnya.</p>
+        </div>
+        <button type="button" id="keluar" class="tombol tombol-aksi">Keluar</button>
+        <p><a href="/">Buka website</a></p>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.min.js" integrity="sha384-JBR+x8blGwjDRO63aHCGiZMD4VNiTR4ZUGA+N6ZKLf3zNt1fK8IBpcgPaMrxqWBp" crossorigin="anonymous"></script>
+  <script src="/config.js"></script>
+  <script src="/js/dasar.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

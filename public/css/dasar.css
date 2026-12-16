@@ -1,0 +1,79 @@
+/* Token, reset, dan komponen dasar. Dipakai semua halaman. */
+
+:root {
+  --biru: #1740B5;
+  --tinta: #0B1230;
+  --kuning: #FFC928;
+  --bg: #F3F5FA;
+  --garis: #DCE1EE;
+  --teks-lembut: #5A6480;
+  --putih: #FFFFFF;
+  --judul: Archivo, system-ui, sans-serif;
+  --isi: Manrope, system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body, h1, h2, h3, p, figure { margin: 0; }
+img { display: block; max-width: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--tinta);
+  font-family: var(--isi);
+  font-size: 16px;
+  line-height: 1.55;
+}
+h1, h2, h3 {
+  font-family: var(--judul);
+  font-stretch: 122%;
+  font-weight: 850;
+  line-height: 1.04;
+}
+a { color: var(--biru); }
+
+/* Pembungkus isi: maksimum 1152px, tepi aman di layar kecil. */
+.wadah {
+  width: 100%;
+  padding-inline: max(16px, calc((100% - 1152px) / 2));
+}
+/* Target sentuh minimal 44px. */
+.tombol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--kuning);
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+/* Tautan lompat ke konten: tersembunyi sampai menerima fokus. */
+.lewati {
+  position: absolute;
+  left: 16px;
+  top: -80px;
+  z-index: 10;
+  padding: 12px 20px;
+  border-radius: 99px;
+  background: var(--kuning);
+  color: var(--tinta);
+  font-weight: 800;
+  text-decoration: none;
+}
+.lewati:focus-visible { top: 16px; }
+/* Fokus dua lapis: cincin tinta di luar, halo kuning di dalam.
+   Cincin tinta terbaca di latar terang, halo kuning terbaca di latar gelap. */
+:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--kuning);
+}
+
+/* Header dan footer gelap. */
+.gelap { background: var(--tinta); color: var(--putih); }
+.gelap a { color: var(--putih); }

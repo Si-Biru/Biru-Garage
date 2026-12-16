@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Admin Biru Garage</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;background:#EEF1F6;color:#101B3D;max-width:560px;margin:auto;padding:16px}
+input,select,textarea,button{font:inherit;padding:10px;border:1px solid #8A93AD;border-radius:6px;box-sizing:border-box}
+label{display:block;margin-top:10px}label>*{display:block;width:100%}
+button{background:#1740B5;color:#fff;border:0;cursor:pointer;margin:8px 6px 0 0}
+li{background:#fff;padding:12px;border-radius:8px;margin-top:10px;list-style:none}ul{padding:0}
+#thumb{display:flex;flex-wrap:wrap;gap:10px}#thumb figure{margin:6px 0 0;text-align:center;font-size:13px}#thumb img{display:block;width:132px;height:99px;object-fit:cover;border-radius:6px}#thumb button{width:40px;height:40px;padding:0;margin:4px 2px 0}button:disabled{opacity:.35}
+body{font-family:Manrope,system-ui,sans-serif}#masuk,#mfa,#f{background:#fff;border-radius:22px;padding:22px;box-shadow:0 10px 30px #0B12301a;margin-top:16px}[hidden]{display:none!important}
+button{border-radius:99px;background:#FFC928;color:#0B1230;font-weight:800;min-height:44px}
+body>img{display:block;background:#0B1230;border-radius:16px;padding:12px}
+</style></head><body>
+<img src="logo.svg" alt="Biru Garage" height="64">
+<p id="status" role="status"></p>
+<form id="masuk"><label>Email<input name="email" type="email" required></label><label>Kata sandi<input name="password" type="password" required></label><button>Masuk</button></form>
+<form id="mfa" hidden>
+<div id="daftarMfa" hidden><p>Pindai dengan aplikasi authenticator (mis. Google Authenticator), atau ketik kodenya manual.</p><img id="qr" alt="Kode QR authenticator" width="200" height="200"><p><code id="rahasia" style="word-break:break-all"></code></p></div>
+<label>Kode 6 digit<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label><button>Verifikasi</button></form>
+<div id="panel" hidden>
+<button id="keluar" type="button">Keluar</button>
+<form id="f">
+<label>Nama mobil<input name="nama" required></label>
+<label>Tahun<input name="tahun" type="number" required></label>
+<label>Harga (Rp, angka saja)<input name="harga" type="number" required></label>
+<label>Kilometer<input name="km" type="number" required></label>
+<label>Transmisi<select name="transmisi"><option>Manual</option><option>Otomatis</option></select></label>
+<label>Pajak<select name="pajak_aktif"><option value="">Belum diisi</option><option value="true">Aktif</option><option value="false">Tidak aktif</option></select></label>
+<label>Bahan bakar<input name="bbm" value="Bensin"></label>
+<label>Warna<input name="warna"></label>
+<label>Catatan<textarea name="catatan" rows="3"></textarea></label>
+<label>Tambah foto (foto pertama jadi sampul)<input id="file" type="file" accept="image/jpeg,image/png,.zip" multiple></label>
+<div id="thumb"></div>
+<button id="simpan">Simpan mobil</button><button type="button" id="batal">Kosongkan form</button>
+</form>
+<ul id="daftar"></ul>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script>
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY),$=id=>document.getElementById(id),f=$("f");
+let data=[],edit=null,foto=[],buang=[];
+const pesan=t=>$("status").textContent=t;
+const cek=r=>{if(r.error){pesan("Gagal: "+r.error.message);throw r.error}return r.data};
+const path=u=>u.split("/foto/").pop();
+let factorId=null;
+async function sesi(){
+  const {data:{session}}=await db.auth.getSession();
+  const admin=session?.user.app_metadata.role==="admin";
+  $("masuk").hidden=!!admin;$("panel").hidden=true;$("mfa").hidden=true;
+  if(session&&!admin){await db.auth.signOut();pesan("Akun ini bukan admin.");return}
+  if(!admin)return;
+  if(cek(await db.auth.mfa.getAuthenticatorAssuranceLevel()).currentLevel==="aal2"){$("panel").hidden=false;muat();return}
+  const faktor=cek(await db.auth.mfa.listFactors());
+  factorId=faktor.totp[0]?.id;
+  $("daftarMfa").hidden=!!factorId;
+  if(!factorId){
+    // bersihkan pendaftaran yang belum selesai, lalu buat baru
+    for(const x of faktor.all.filter(x=>x.status!=="verified"))await db.auth.mfa.unenroll({factorId:x.id});
+    const baru=cek(await db.auth.mfa.enroll({factorType:"totp"}));
+    factorId=baru.id;$("qr").src=baru.totp.qr_code;$("rahasia").textContent=baru.totp.secret;
+  }
+  $("mfa").hidden=false;
+}
+$("mfa").onsubmit=async e=>{
+  e.preventDefault();
+  cek(await db.auth.mfa.challengeAndVerify({factorId,code:e.target.code.value.trim()}));
+  e.target.reset();pesan("");sesi();
+};
+$("masuk").onsubmit=async e=>{e.preventDefault();cek(await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target))));pesan("");sesi()};
+$("keluar").onclick=async()=>{await db.auth.signOut();sesi()};
+function thumbs(){
+  $("thumb").replaceChildren(...foto.map((p,i)=>{
+    const kotak=document.createElement("figure"),g=new Image();
+    g.src=p.src||p;g.alt="Foto "+(i+1);
+    kotak.append(g,i?`Foto ${i+1}`:"Sampul",document.createElement("br"));
+    const tombol=(teks,label,mati,aksi)=>{const b=document.createElement("button");b.type="button";b.textContent=teks;b.setAttribute("aria-label",label+" foto "+(i+1));b.disabled=mati;b.onclick=()=>{aksi();thumbs()};kotak.append(b)};
+    const pindah=j=>[foto[i],foto[j]]=[foto[j],foto[i]];
+    tombol("‹","Majukan",i===0,()=>pindah(i-1));
+    tombol("›","Mundurkan",i===foto.length-1,()=>pindah(i+1));
+    tombol("×","Hapus",false,()=>{const [x]=foto.splice(i,1);if(typeof x==="string")buang.push(x)});
+    return kotak;
+  }));
+}
+$("file").onchange=async e=>{
+  $("simpan").disabled=true;pesan("Memproses foto...");
+  try{
+    for(const file of await ambilFoto(e.target.files)){const blob=await kecilkan(file);foto.push({blob,src:URL.createObjectURL(blob)})}
+    pesan("Atur urutan dengan ‹ ›, lalu simpan.");
+  }catch(err){pesan("Gagal: "+err.message)}
+  e.target.value="";$("simpan").disabled=false;thumbs();
+};
+function kosong(){f.reset();edit=null;foto=[];buang=[];thumbs()}
+$("batal").onclick=kosong;
+async function kecilkan(file){
+  const b=await createImageBitmap(file),s=Math.min(1,1200/Math.max(b.width,b.height)),c=document.createElement("canvas");
+  c.width=b.width*s;c.height=b.height*s;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,"image/jpeg",.75));
+}
+// foto biasa dipakai langsung, ZIP dibongkar (urut nama file)
+async function ambilFoto(files){
+  const hasil=[];
+  for(const file of files){
+    if(!/\.zip$/i.test(file.name)){hasil.push(file);continue}
+    const isi=Object.values((await JSZip.loadAsync(file)).files)
+      .filter(e=>!e.dir&&/\.(jpe?g|png)$/i.test(e.name)&&!/(^|\/)(__MACOSX|\._)/.test(e.name))
+      .sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+    if(!isi.length)throw new Error(file.name+" tidak berisi foto JPG/PNG");
+    for(const e of isi)hasil.push(await e.async("blob"));
+  }
+  if(hasil.length>30)throw new Error("Maksimal 30 foto sekali unggah");
+  return hasil;
+}
+f.onsubmit=async e=>{
+  e.preventDefault();$("simpan").disabled=true;
+  try{
+    for(const [i,p] of foto.entries()){
+      if(typeof p==="string")continue;
+      pesan(`Mengunggah foto ${i+1}...`);
+      const nama=crypto.randomUUID()+".jpg";
+      cek(await db.storage.from("foto").upload(nama,p.blob,{contentType:"image/jpeg",cacheControl:"31536000"}));
+      foto[i]=db.storage.from("foto").getPublicUrl(nama).data.publicUrl;
+    }
+    const m=Object.fromEntries(new FormData(f));m.foto=foto;m.pajak_aktif=m.pajak_aktif===""?null:m.pajak_aktif==="true";
+    cek(await(edit?db.from("mobil").update(m).eq("id",edit):db.from("mobil").insert(m)));
+    if(buang.length)await db.storage.from("foto").remove(buang.map(path));
+    kosong();pesan("Tersimpan.");muat();
+  }catch(err){pesan("Gagal: "+err.message)}
+  $("simpan").disabled=false;
+};
+async function muat(){
+  data=cek(await db.from("mobil").select().order("dibuat",{ascending:false}));
+  $("daftar").replaceChildren(...data.map(m=>{
+    const li=document.createElement("li");li.textContent=`${m.nama} (${m.tahun})${m.terjual?", terjual":""}`;
+    li.append(document.createElement("br"));
+    const tombol=(t,fn)=>{const b=document.createElement("button");b.textContent=t;b.onclick=fn;li.append(b)};
+    tombol("Edit",()=>{kosong();edit=m.id;for(const el of f.elements)if(el.name)el.value=m[el.name]??"";foto=[...m.foto];thumbs();f.scrollIntoView()});
+    tombol(m.terjual?"Tandai tersedia":"Tandai terjual",async()=>{cek(await db.from("mobil").update({terjual:!m.terjual}).eq("id",m.id));muat()});
+    tombol("Hapus",async()=>{if(!confirm("Hapus "+m.nama+" beserta fotonya?"))return;cek(await db.from("mobil").delete().eq("id",m.id));if(m.foto.length)await db.storage.from("foto").remove(m.foto.map(path));muat()});
+    return li;
+  }));
+}
+sesi();
+</script></body></html>

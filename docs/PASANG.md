@@ -1,0 +1,222 @@
+# Panduan Pasang
+
+Panduan ini untuk pemilik proyek, bukan untuk programmer. Ikuti berurutan dari bab 1 sampai 8. Bab 9 dan 10 dipakai nanti, saat sudah berjalan. Perkiraan waktu: 30 menit.
+
+## 1. Yang perlu disiapkan
+
+- Akun Supabase (gratis): https://supabase.com
+- Akun Netlify (gratis): https://netlify.com
+- Node.js 22.13 atau lebih baru (disarankan LTS terbaru).
+- Browser modern (Chrome, Edge, Firefox, atau Safari terbaru).
+
+Cek Node.js sudah terpasang. Buka terminal, jalankan:
+
+```powershell
+node -v
+```
+
+Hasil yang benar: angka versi, misalnya `v22.13.0` atau lebih baru. Kalau angka versinya di bawah 22.13, perbarui Node lebih dulu: `netlify-cli` akan menolak berjalan. Kalau muncul pesan "not recognized", pasang Node.js dulu dari https://nodejs.org lalu tutup dan buka lagi terminalnya.
+
+## 2. Buat project Supabase
+
+1. Masuk ke dashboard Supabase.
+2. Klik **New project**.
+3. Isi **Name**: nama project, misalnya `biru-garage`.
+4. Isi **Database Password**: kata sandi panjang. **Simpan di tempat aman** (pengelola kata sandi). Kata sandi ini tidak dipakai website, tetapi dibutuhkan untuk pemulihan dan pemeliharaan. Kalau hilang, harus diganti lewat dashboard.
+5. Pilih **Region**: Singapura (paling dekat dengan Indonesia, jadi paling cepat).
+6. Klik **Create new project** lalu tunggu 1–2 menit sampai selesai.
+
+Catat nama project. Nama ini muncul di daftar project dan dipakai pada URL di bab 3.
+
+## 3. Ambil kunci
+
+1. Buka **Project Settings** (ikon gerigi di sidebar kiri).
+2. Buka **API**.
+3. Salin dua nilai ini:
+   - **Project URL** — bentuknya `https://GANTI-PROJECT.supabase.co`
+   - **publishable key** — pada project lama namanya **anon public**
+
+> **JANGAN memakai kunci `service_role` atau kunci `secret`.** Kunci itu membuka seluruh database tanpa batas. Jangan menempelkannya ke `public/config.js`, jangan mengirimkannya lewat chat atau email, jangan menyimpannya di repo. Website hanya butuh **publishable key**, yang memang dirancang boleh terlihat publik.
+
+Kalau tidak yakin kunci mana yang benar: publishable/anon diawali `sb_publishable_` (project baru) atau berupa teks panjang (project lama). Kunci `service_role`/`secret` selalu punya tombol **Reveal** dan peringatan merah di dashboard — jangan diklik.
+
+## 4. Jalankan SQL
+
+Semua perintah database ada di folder `supabase/`. Ada tiga berkas, dijalankan berurutan. **Versi ini hanya menjalankan dua berkas pertama.**
+
+### 4.1 `01-skema.sql`
+
+1. Di dashboard Supabase, buka **SQL Editor** (sidebar kiri).
+2. Klik **New query**.
+3. Buka file `supabase/01-skema.sql` di komputer, salin seluruh isinya, tempel ke editor.
+4. Klik **Run**.
+5. Hasil yang benar: **Success. No rows returned**.
+
+Berkas ini membuat tabel `mobil`, index, aturan keamanan (RLS), dan bucket foto `foto`. Aman dijalankan ulang.
+
+### 4.2 `02-jadikan-admin.sql`
+
+**Jalankan berkas ini sesudah user admin dibuat di bab 5.** Kalau dijalankan lebih dulu, tidak ada yang berubah (user-nya belum ada) dan harus diulang.
+
+1. Buka file `supabase/02-jadikan-admin.sql`.
+2. Di editor SQL, ganti `ganti@email.com` dengan email admin yang sebenarnya. Hanya di editor — file di komputer tidak perlu diubah.
+3. Klik **Run**.
+4. Hasil yang benar: **Success. 1 row affected**.
+
+Periksa hasilnya:
+
+```sql
+select email, raw_app_meta_data from auth.users;
+```
+
+Baris admin harus memuat `{"role":"admin"}`.
+
+### 4.3 `03-aal2.sql` — belum sekarang
+
+Berkas `supabase/03-aal2.sql` **belum dijalankan** pada versi ini. Berkas itu menambah syarat kunci dua langkah (aal2) pada aturan tulis. Kalau dijalankan sebelum authenticator admin terdaftar, admin tidak bisa menyimpan data sama sekali. Jalankan nanti, sesudah login admin dan authenticator selesai dibuat (tugas 2).
+
+### 4.4 Periksa hasilnya
+
+Jalankan tiga query ini satu per satu di SQL Editor.
+
+Tabel dan kolomnya:
+
+```sql
+select column_name from information_schema.columns where table_name='mobil';
+```
+
+Hasil yang diharapkan: **14 baris** — `id`, `nama`, `merek`, `tahun`, `harga`, `km`, `transmisi`, `bbm`, `warna`, `pajak_aktif`, `catatan`, `foto`, `terjual`, `dibuat`.
+
+Keamanan baris (RLS) menyala:
+
+```sql
+select relrowsecurity from pg_class where relname='mobil';
+```
+
+Hasil yang diharapkan: `t` (true).
+
+Bucket foto:
+
+```sql
+select id, public, file_size_limit, allowed_mime_types from storage.buckets where id='foto';
+```
+
+Hasil yang diharapkan: satu baris `foto | t | 2097152 | {image/jpeg}`. Artinya: bucket publik, maksimal 2 MB per foto, hanya JPEG.
+
+Kalau salah satu hasil tidak cocok, ulangi langkah 4.1.
+
+## 5. Buat user admin
+
+Tidak ada halaman pendaftaran di website. User admin dibuat manual, sekali saja.
+
+1. Buka **Authentication** > **Users**.
+2. Klik **Add user** > **Create new user**.
+3. Isi **Email** (email admin asli) dan **Password** (kata sandi panjang).
+4. Centang konfirmasi email otomatis — namanya bisa **Auto Confirm User** atau **Confirm email**. Ini membuat akun langsung aktif tanpa perlu klik tautan verifikasi.
+5. Klik **Create user**.
+
+Sesudah ini, kembali ke bab 4.2 dan jalankan `02-jadikan-admin.sql` dengan email yang baru dibuat.
+
+Catat email dan kata sandi di tempat aman. Kata sandi tidak bisa dilihat lagi di dashboard, hanya bisa diganti.
+
+## 6. Isi config.js
+
+Buka `public/config.js`. Isinya sembilan baris dan hanya empat hal yang perlu diubah.
+
+```js
+const SUPABASE_URL = "https://GANTI-PROJECT.supabase.co";
+const SUPABASE_KEY = "GANTI-PUBLISHABLE-KEY";
+const KONTAK = { wa: "GANTI-NOMOR-WA", ig: "GANTI-AKUN-IG", tiktok: "GANTI-AKUN-TIKTOK" };
+const SHOWROOM = { alamat: "", jam: "", maps: "" };
+```
+
+Arti tiap isian:
+
+| Isian | Diisi apa | Contoh benar |
+| --- | --- | --- |
+| `SUPABASE_URL` | Project URL dari bab 3, apa adanya | `https://GANTI-PROJECT.supabase.co` |
+| `SUPABASE_KEY` | publishable key (atau anon public) | teks panjang dari dashboard |
+| `KONTAK.wa` | nomor WhatsApp, digit saja, diawali `62` | `6281234567890` |
+| `KONTAK.ig` | nama akun Instagram, bukan URL | `birugarage` |
+| `KONTAK.tiktok` | nama akun TikTok, bukan URL | `birugarage` |
+| `SHOWROOM` | alamat, jam buka, link Maps | `"Jl. Contoh No. 1"` |
+
+Contoh salah dan benar:
+
+| Isian | Salah | Benar |
+| --- | --- | --- |
+| `KONTAK.wa` | `"0812-3456-7890"` | `"6281234567890"` |
+| `KONTAK.wa` | `"+62 812 3456 7890"` | `"6281234567890"` |
+| `KONTAK.ig` | `"https://instagram.com/birugarage"` | `"birugarage"` |
+| `KONTAK.tiktok` | `"@birugarage"` | `"birugarage"` |
+| `SUPABASE_URL` | `"GANTI-PROJECT.supabase.co"` | `"https://GANTI-PROJECT.supabase.co"` |
+
+Aturan nomor WA: digit saja, diawali `62`, tanpa `+`, tanpa spasi, tanpa tanda hubung, dan tanpa `0` di depan. Nomor `0812-3456-7890` menjadi `6281234567890`.
+
+Untuk `SHOWROOM`: kosongkan `alamat` bila bagian lokasi ingin disembunyikan. Isian `jam` dan `maps` ikut kosong.
+
+Simpan file. Jangan menaruh kunci `secret` atau `service_role` di file ini.
+
+## 7. Jalankan di komputer
+
+Dari folder proyek, jalankan:
+
+```powershell
+npx netlify-cli dev
+```
+
+Buka `http://localhost:8888` di browser. Halaman yang benar: kerangka beranda Biru Garage, tanpa error di Console.
+
+Kalau diminta login Netlify, boleh dilewati: tekan `Ctrl+C` di terminal. Uji lewat deploy preview sesudah bab 8.
+
+Catatan penting: header keamanan (CSP dan lainnya) hanya berlaku di Netlify. Di server statis biasa atau `file://`, header itu tidak ada, jadi Console bisa menampilkan pesan berbeda. Itu wajar — pembuktian header dilakukan di Netlify.
+
+## 8. Deploy
+
+```powershell
+npx netlify-cli login
+npx netlify-cli init
+npx netlify-cli deploy --prod
+```
+
+- `login` membuka browser untuk masuk ke akun Netlify.
+- `init` menghubungkan folder ini ke sebuah situs. Pilih **Create & configure a new site**, lalu terima nilai bawaan. Folder publikasi sudah diatur oleh `netlify.toml` (`publish = "public"`), jadi jangan diubah.
+- `deploy --prod` mengunggah isi `public/` dan menerbitkannya. Alamat situs muncul di akhir proses.
+
+`netlify.toml` sudah mengatur dua hal: folder publikasi (`public`) dan header keamanan, termasuk `Cache-Control: public, max-age=0, must-revalidate` untuk `/config.js`. Jangan menghapus atau mengganti nama file itu.
+
+## 9. Mengganti nomor WA atau akun sosial media
+
+Hanya perlu mengubah `public/config.js`, lalu deploy ulang:
+
+```powershell
+npx netlify-cli deploy --prod
+```
+
+Tidak perlu membuka Supabase, tidak perlu menjalankan SQL, tidak perlu menyentuh data mobil. Data kontak memang dipisah dari database supaya perubahan seperti ini murah.
+
+Kalau perubahan tidak langsung terlihat, tunggu satu menit lalu muat ulang paksa (`Ctrl+F5`).
+
+## 10. Bila ada masalah
+
+| Gejala | Penyebab dan perbaikan |
+| --- | --- |
+| Muncul "Akun ini bukan admin" | Role belum diset. Jalankan `supabase/02-jadikan-admin.sql` dengan email admin yang benar (bab 4.2). |
+| Simpan data gagal, muncul galat RLS atau `permission denied` | **Berlaku mulai tugas 2** (saat MFA aktif), bukan untuk pemasangan sekarang: `03-aal2.sql` sudah dijalankan tetapi login belum melewati kode authenticator (belum aal2). Keluar, login lagi, masukkan kode authenticator. |
+| Unggah foto ditolak | Foto bukan JPEG, atau ukurannya lebih dari 2 MB. Kecilkan dan ubah ke JPEG dulu. |
+| Perubahan `config.js` tidak terlihat | Cache browser. File ini disetel `max-age=0, must-revalidate` (selalu meminta versi terbaru) di `netlify.toml`, jadi perubahan biasanya langsung terlihat tanpa perlu hapus cache. Kalau masih terlihat versi lama, muat ulang paksa dengan `Ctrl+F5`. |
+| Membuka `/admin.html` lalu muncul halaman 404 | Halaman admin memang belum dibuat pada versi ini (tugas 2). |
+| Daftar mobil tidak muncul, halaman kosong | `SUPABASE_URL` atau `SUPABASE_KEY` salah, atau tabel `mobil` masih kosong. Periksa bab 6, lalu isi satu data percobaan. |
+| Halaman tampil tanpa gambar atau gaya | Folder publikasi salah. Pastikan deploy dari `public/` seperti diatur `netlify.toml`. |
+
+## 11. Yang belum ada di versi ini
+
+Versi ini baru kerangka. Yang belum ada:
+
+- Halaman beranda sebenarnya (masih kerangka sementara, dan sengaja `noindex`).
+- Login admin dan authenticator.
+- Unggah dan pengelolaan foto.
+- Halaman detail dan pratinjau `/mobil/:id`.
+- Hosting produksi dengan domain sendiri.
+
+Urutan pengerjaannya ada di `docs/PROGRES.md`. Jangan menganggap website sudah siap dibagikan ke pembeli sebelum tugas 4 sampai 8 selesai.
