@@ -1,6 +1,6 @@
 # Panduan Pasang
 
-Panduan ini untuk pemilik proyek, bukan untuk programmer. Ikuti berurutan dari bab 1 sampai 8. Bab 9 dan 10 dipakai nanti, saat sudah berjalan. Perkiraan waktu: 30 menit.
+Panduan ini untuk pemilik proyek, bukan untuk programmer. Ikuti berurutan dari bab 1 sampai 8. Bab 9 dipakai nanti, saat situs sudah berjalan; bab 10 dipakai sebagai rujukan bila ada kendala; bab 11 berisi status fitur versi ini. Perkiraan waktu: 30 menit.
 
 ## 1. Yang perlu disiapkan
 
@@ -73,7 +73,7 @@ Baris admin harus memuat `{"role":"admin"}`.
 
 ### 4.3 `03-aal2.sql` — belum sekarang
 
-Berkas `supabase/03-aal2.sql` **belum dijalankan** pada versi ini. Berkas itu menambah syarat kunci dua langkah (aal2) pada aturan tulis. Kalau dijalankan sebelum authenticator admin terdaftar, admin tidak bisa menyimpan data sama sekali. Jalankan nanti, sesudah login admin dan authenticator selesai dibuat (tugas 2).
+Berkas `supabase/03-aal2.sql` **belum dijalankan** pada versi ini. Berkas itu menambah syarat kunci dua langkah (aal2) pada aturan tulis. Kalau dijalankan sebelum authenticator admin terdaftar, admin tidak bisa menyimpan data sama sekali. Berkas itu baru dijalankan setelah authenticator admin terdaftar di tugas 2b/2c; sampai saat itu aturan tulis tetap memakai peran `app_metadata.role`.
 
 ### 4.4 Periksa hasilnya
 
@@ -201,20 +201,28 @@ Kalau perubahan tidak langsung terlihat, tunggu satu menit lalu muat ulang paksa
 
 | Gejala | Penyebab dan perbaikan |
 | --- | --- |
-| Muncul "Akun ini bukan admin" | Role belum diset. Jalankan `supabase/02-jadikan-admin.sql` dengan email admin yang benar (bab 4.2). |
-| Simpan data gagal, muncul galat RLS atau `permission denied` | **Berlaku mulai tugas 2** (saat MFA aktif), bukan untuk pemasangan sekarang: `03-aal2.sql` sudah dijalankan tetapi login belum melewati kode authenticator (belum aal2). Keluar, login lagi, masukkan kode authenticator. |
+| Muncul "Akun ini bukan admin" | Peran akun belum diset atau email yang dijadikan admin tidak cocok. Jalankan `supabase/02-jadikan-admin.sql` dengan email admin yang benar (bab 4.2) dan periksa hasilnya seperti di bab 4.2. Sesudah itu keluar dari halaman admin lalu masuk lagi. |
+| Halaman admin menampilkan "Admin belum tersambung" | `public/config.js` masih berisi contoh. Isi `SUPABASE_URL` dan `SUPABASE_KEY` seperti di bab 6. |
+| Halaman admin menampilkan "Komponen login gagal dimuat" | Pustaka Supabase tidak termuat: CDN diblokir atau koneksi sedang offline, atau hash SRI tidak cocok karena berkasnya berubah. Klik tombol muat ulang, lalu periksa jaringan dan pengaturan pemblokir iklan. |
+| Halaman admin menampilkan "Terlalu banyak percobaan masuk" | Supabase membatasi percobaan masuk yang gagal berturut-turut. Tunggu beberapa menit, lalu coba lagi dengan kata sandi yang benar. |
+| Simpan data gagal, muncul galat RLS atau `permission denied` | Belum berlaku sekarang. `03-aal2.sql` sengaja belum dijalankan dan gerbang authenticator baru dibuat di tugas 2b/2c. Sementara ini penulisan data dijaga oleh aturan RLS berdasarkan peran `app_metadata.role`. Bila muncul galat ini sekarang, penyebabnya peran akun belum diset: jalankan `supabase/02-jadikan-admin.sql` (bab 4.2), lalu keluar dan masuk lagi. |
 | Unggah foto ditolak | Foto bukan JPEG, atau ukurannya lebih dari 2 MB. Kecilkan dan ubah ke JPEG dulu. |
 | Perubahan `config.js` tidak terlihat | Cache browser. File ini disetel `max-age=0, must-revalidate` (selalu meminta versi terbaru) di `netlify.toml`, jadi perubahan biasanya langsung terlihat tanpa perlu hapus cache. Kalau masih terlihat versi lama, muat ulang paksa dengan `Ctrl+F5`. |
-| Membuka `/admin.html` lalu muncul halaman 404 | Halaman admin memang belum dibuat pada versi ini (tugas 2). |
 | Daftar mobil tidak muncul, halaman kosong | `SUPABASE_URL` atau `SUPABASE_KEY` salah, atau tabel `mobil` masih kosong. Periksa bab 6, lalu isi satu data percobaan. |
 | Halaman tampil tanpa gambar atau gaya | Folder publikasi salah. Pastikan deploy dari `public/` seperti diatur `netlify.toml`. |
 
-## 11. Yang belum ada di versi ini
+## 11. Status fitur versi ini
 
-Versi ini baru kerangka. Yang belum ada:
+Versi ini berisi kerangka situs ditambah login admin (2a). Berikut status tiap fitur.
+
+Sudah ada:
+
+- Login admin dengan email + kata sandi (belum diuji pemilik).
+
+Belum ada:
 
 - Halaman beranda sebenarnya (masih kerangka sementara, dan sengaja `noindex`).
-- Login admin dan authenticator.
+- Kode authenticator (2b/2c) belum ada.
 - Unggah dan pengelolaan foto.
 - Halaman detail dan pratinjau `/mobil/:id`.
 - Hosting produksi dengan domain sendiri.
