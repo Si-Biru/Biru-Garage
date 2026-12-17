@@ -73,6 +73,66 @@
     return "Gagal masuk. Coba lagi. Bila tetap gagal, hubungi pemilik akun.";
   }
 
+  function statusDari(error) {
+    if (error && typeof error.status === "number") return error.status;
+    const akar = error && error.cause;
+    if (akar && typeof akar.status === "number") return akar.status;
+    return null;
+  }
+
+  function teksDari(error, kunci) {
+    if (error && error[kunci]) return String(error[kunci]);
+    const akar = error && error.cause;
+    if (akar && akar[kunci]) return String(akar[kunci]);
+    return "";
+  }
+
+  /* Terjemahan galat MFA (Supabase). Pesan mentah tidak pernah dipakai. */
+  function pesanGalatMfa(error) {
+    const status = statusDari(error);
+    const kode = teksDari(error, "code");
+    const nama = teksDari(error, "name");
+    const pesan = teksDari(error, "message");
+
+    if (kode === "mfa_verification_failed") {
+      return "Kode salah atau sudah kedaluwarsa. Ketik kode terbaru dari aplikasi, lalu coba lagi.";
+    }
+    if (kode === "mfa_challenge_expired") {
+      return "Kode verifikasi sudah kedaluwarsa. Coba lagi dengan kode terbaru dari aplikasi.";
+    }
+    if (status === 429 || kode === "over_request_rate_limit") {
+      return "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.";
+    }
+    if (status === 0 || nama === "AuthRetryableFetchError" || pesan.indexOf("Failed to fetch") !== -1 || pesan.indexOf("NetworkError") !== -1) {
+      return "Tidak bisa menghubungi server. Periksa koneksi, lalu coba lagi.";
+    }
+    if (kode === "mfa_factor_not_found") {
+      return "Kode pendaftaran sudah tidak berlaku. Tekan \u201cBuat kode baru\u201d, lalu coba lagi.";
+    }
+    if (kode === "mfa_factor_name_conflict") {
+      return "Nama perangkat sudah dipakai. Pilih nama lain.";
+    }
+    if (kode === "insufficient_aal") {
+      return "Untuk menambah atau menghapus perangkat setelah keluar, diperlukan masuk dengan kode 6 angka. Fitur itu belum tersedia di versi ini.";
+    }
+    if (kode === "too_many_enrolled_mfa_factors") {
+      return "Batas jumlah authenticator sudah tercapai. Gunakan perangkat yang sudah terdaftar.";
+    }
+    if (kode === "mfa_ip_address_mismatch") {
+      return "Koneksi berubah saat verifikasi. Coba lagi.";
+    }
+    if (kode === "mfa_verification_rejected") {
+      return "Verifikasi ditolak server. Coba lagi atau hubungi pemilik akun.";
+    }
+    if (kode === "mfa_totp_enroll_disabled" || kode === "mfa_totp_verify_disabled") {
+      return "Pendaftaran atau verifikasi authenticator sedang dinonaktifkan di server Supabase.";
+    }
+    if (nama === "AuthSessionMissingError" || status === 401 || kode === "session_not_found") {
+      return "Sesi berakhir. Masuk lagi.";
+    }
+    return "Gagal memproses authenticator. Coba lagi. Bila tetap gagal, hubungi pemilik akun.";
+  }
+
   window.Dasar = {
     configSah: configSah,
     buatKlien: buatKlien,
@@ -83,6 +143,7 @@
     pesanStatus: pesanStatus,
     bersihkanPesan: bersihkanPesan,
     fokusKe: fokusKe,
-    pesanGalatAuth: pesanGalatAuth
+    pesanGalatAuth: pesanGalatAuth,
+    pesanGalatMfa: pesanGalatMfa
   };
 })();

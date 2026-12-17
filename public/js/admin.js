@@ -1,5 +1,5 @@
 /* Admin tahap 2a: masuk dengan email + kata sandi, cek peran, keluar.
-   Authenticator (2b/2c) belum ditangani di sini. */
+   Daftar authenticator (2b) ada di mfa.js; gerbang kode 6 angka (2c) belum ada. */
 (function () {
   "use strict";
 
@@ -13,7 +13,8 @@
     return;
   }
 
-  const daftarLayar = ["memeriksa", "belum-config", "sdk-gagal", "masuk", "panel"];
+  // Hanya layar yang dikelola di sini; #kode dan #pemilih disimpan untuk 2c.
+  const daftarLayar = ["memeriksa", "belum-config", "sdk-gagal", "masuk", "panel", "daftar"];
   const layar = {};
   for (const id of daftarLayar) layar[id] = D.el(id);
 
@@ -23,6 +24,7 @@
 
   let db = null;
   let timerJaga = null;
+  let layarAktif = null;
   // Teks pesan yang sedang ditunggu supaya tidak ditimpa event SIGNED_OUT.
   let pesanTertunda = null;
 
@@ -49,11 +51,16 @@
       if (bagian) bagian.hidden = id !== idSection;
     }
     if (bersihkan !== false) D.bersihkanPesan();
+    // Rahasia TOTP hanya boleh hidup di layar #daftar.
+    if (idSection !== "daftar" && layarAktif !== idSection) {
+      if (window.Mfa && typeof window.Mfa.bersihkanRahasia === "function") window.Mfa.bersihkanRahasia();
+    }
+    layarAktif = idSection;
     D.fokusKe(layar[idSection] || null);
   }
 
   /* Gerbang ini hanya tampilan; batas keamanan sebenarnya ada di RLS.
-     Level aal2 belum diperiksa di 2a, menyusul di 2b/2c. */
+     Level aal2 belum diperiksa di 2b; gerbangnya menyusul di 2c. */
   async function putuskan(sesi) {
     const peran = sesi?.user?.app_metadata?.role; // peran hanya dari app_metadata; user_metadata bisa diubah user sendiri
 
@@ -72,8 +79,13 @@
     }
 
     if (emailPanel) emailPanel.textContent = sesi.user.email || "";
-    // Token disegarkan tiap jam: cukup perbarui email bila panel sudah tampil.
-    if (!layar.panel || layar.panel.hidden) tampil("panel");
+    // Token disegarkan tiap jam: di panel atau #daftar cukup perbarui email.
+    // Pindah ke panel hanya dari layar sebelum panel (atau saat pertama kali).
+    const bolehPindah = layarAktif === null || layarAktif === "memeriksa" || layarAktif === "masuk";
+    if (bolehPindah) {
+      tampil("panel");
+      if (window.Mfa && typeof window.Mfa.muatFaktor === "function") window.Mfa.muatFaktor();
+    }
   }
 
   async function masuk(form) {
@@ -166,6 +178,10 @@
       tampil("sdk-gagal");
       pasangMuatUlang();
       return;
+    }
+
+    if (window.Mfa && typeof window.Mfa.pasang === "function") {
+      window.Mfa.pasang({ db: db, tampil: tampil });
     }
 
     // Batas waktu dipasang lebih dulu: kegagalan memasang peristiwa di bawah

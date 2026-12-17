@@ -73,7 +73,7 @@ Baris admin harus memuat `{"role":"admin"}`.
 
 ### 4.3 `03-aal2.sql` — belum sekarang
 
-Berkas `supabase/03-aal2.sql` **belum dijalankan** pada versi ini. Berkas itu menambah syarat kunci dua langkah (aal2) pada aturan tulis. Kalau dijalankan sebelum authenticator admin terdaftar, admin tidak bisa menyimpan data sama sekali. Berkas itu baru dijalankan setelah authenticator admin terdaftar di tugas 2b/2c; sampai saat itu aturan tulis tetap memakai peran `app_metadata.role`.
+Berkas `supabase/03-aal2.sql` **belum dijalankan** pada versi ini dan **tidak disarankan** dijalankan sampai login dengan kode 6 angka (tugas 2c) selesai. Berkas itu menambah syarat kunci dua langkah (aal2) pada aturan tulis. Mendaftarkan authenticator (tugas 2b) belum cukup untuk sesi berikutnya: sesi menjadi aal2 hanya tepat setelah verifikasi authenticator; setelah logout dan masuk ulang dengan kata sandi, sesi kembali aal1 dan login dengan kode 6 angka (tugas 2c) belum ada, sehingga admin belum bisa mencapai aal2 lagi untuk menyimpan data. Sampai saat itu aturan tulis tetap memakai peran `app_metadata.role`.
 
 ### 4.4 Periksa hasilnya
 
@@ -205,7 +205,7 @@ Kalau perubahan tidak langsung terlihat, tunggu satu menit lalu muat ulang paksa
 | Halaman admin menampilkan "Admin belum tersambung" | `public/config.js` masih berisi contoh. Isi `SUPABASE_URL` dan `SUPABASE_KEY` seperti di bab 6. |
 | Halaman admin menampilkan "Komponen login gagal dimuat" | Pustaka Supabase tidak termuat: CDN diblokir atau koneksi sedang offline, atau hash SRI tidak cocok karena berkasnya berubah. Klik tombol muat ulang, lalu periksa jaringan dan pengaturan pemblokir iklan. |
 | Halaman admin menampilkan "Terlalu banyak percobaan masuk" | Supabase membatasi percobaan masuk yang gagal berturut-turut. Tunggu beberapa menit, lalu coba lagi dengan kata sandi yang benar. |
-| Simpan data gagal, muncul galat RLS atau `permission denied` | Belum berlaku sekarang. `03-aal2.sql` sengaja belum dijalankan dan gerbang authenticator baru dibuat di tugas 2b/2c. Sementara ini penulisan data dijaga oleh aturan RLS berdasarkan peran `app_metadata.role`. Bila muncul galat ini sekarang, penyebabnya peran akun belum diset: jalankan `supabase/02-jadikan-admin.sql` (bab 4.2), lalu keluar dan masuk lagi. |
+| Simpan data gagal, muncul galat RLS atau `permission denied` | Belum berlaku sekarang. `03-aal2.sql` sengaja belum dijalankan; gerbang authenticator baru ada di kode untuk pendaftaran perangkat (tugas 2b), sedangkan login dengan kode 6 angka (tugas 2c) belum ada. Sementara ini penulisan data dijaga oleh aturan RLS berdasarkan peran `app_metadata.role`. Bila muncul galat ini sekarang, penyebabnya peran akun belum diset: jalankan `supabase/02-jadikan-admin.sql` (bab 4.2), lalu keluar dan masuk lagi. |
 | Unggah foto ditolak | Foto bukan JPEG, atau ukurannya lebih dari 2 MB. Kecilkan dan ubah ke JPEG dulu. |
 | Perubahan `config.js` tidak terlihat | Cache browser. File ini disetel `max-age=0, must-revalidate` (selalu meminta versi terbaru) di `netlify.toml`, jadi perubahan biasanya langsung terlihat tanpa perlu hapus cache. Kalau masih terlihat versi lama, muat ulang paksa dengan `Ctrl+F5`. |
 | Daftar mobil tidak muncul, halaman kosong | `SUPABASE_URL` atau `SUPABASE_KEY` salah, atau tabel `mobil` masih kosong. Periksa bab 6, lalu isi satu data percobaan. |
@@ -213,16 +213,17 @@ Kalau perubahan tidak langsung terlihat, tunggu satu menit lalu muat ulang paksa
 
 ## 11. Status fitur versi ini
 
-Versi ini berisi kerangka situs ditambah login admin (2a). Berikut status tiap fitur.
+Versi ini berisi kerangka situs ditambah login admin (2a) dan kode pendaftaran authenticator (2b). Berikut status tiap fitur.
 
 Sudah ada:
 
-- Login admin dengan email + kata sandi (belum diuji pemilik).
+- Login admin dengan email + kata sandi (sudah diuji pemilik; login berhasil pada commit 9df38f4, muat ulang dan logout lintas tab belum dikonfirmasi).
+- Daftar authenticator (2b): sudah diuji pemilik dengan Supabase asli — dua authenticator terdaftar dan aktif (hp utama, HP cadangan) dalam satu sesi; perangkat tambahan berhasil didaftarkan dalam sesi aal2 tepat setelah verifikasi, sedangkan setelah logout dan login ulang dengan kata sandi (aal1) pendaftaran perangkat ketiga ditolak dengan pesan bahwa masuk dengan kode 6 angka belum tersedia (2c).
 
 Belum ada:
 
 - Halaman beranda sebenarnya (masih kerangka sementara, dan sengaja `noindex`).
-- Kode authenticator (2b/2c) belum ada.
+- Login dengan kode authenticator 6 angka (2c) belum ada.
 - Unggah dan pengelolaan foto.
 - Halaman detail dan pratinjau `/mobil/:id`.
 - Hosting produksi dengan domain sendiri.

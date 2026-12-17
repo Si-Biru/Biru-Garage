@@ -56,6 +56,7 @@
 
       <section id="daftar" hidden>
         <h1 tabindex="-1">Daftarkan authenticator</h1>
+        <p class="kecil">Perangkat: <strong id="nama-perangkat-aktif"></strong></p>
         <p>Pindai kode di bawah dengan aplikasi authenticator, lalu ketik kode 6 angka yang muncul.</p>
         <img id="qr" alt="Kode QR pendaftaran authenticator" width="240" height="240">
         <p>Tidak bisa memindai? Ketik kode ini di aplikasi:</p>
@@ -63,9 +64,10 @@
         <p class="peringatan">Kode ini hanya tampil sekali. Jangan difoto atau dikirim lewat chat.</p>
         <form id="form-daftar">
           <label>Kode 6 angka<input name="kode-daftar" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autocomplete="one-time-code"></label>
-          <button type="submit" class="tombol tombol-aksi">Aktifkan</button>
+          <button type="submit" id="aktifkan" class="tombol tombol-aksi">Aktifkan</button>
         </form>
         <button type="button" id="daftar-ulang" hidden>Buat kode baru</button>
+        <button type="button" id="batal-daftar">Batalkan pendaftaran</button>
       </section>
 
       <section id="kode" hidden>
@@ -92,6 +94,18 @@
           <h2>Stok mobil</h2>
           <p>Pengelolaan stok akan tersedia di tugas berikutnya.</p>
         </div>
+        <div class="kartu">
+          <h2>Authenticator</h2>
+          <p id="keterangan-faktor" class="kecil">Memuat daftar authenticator…</p>
+          <ul id="faktor-panel" class="daftar-faktor"></ul>
+          <button type="button" id="muat-faktor">Muat ulang daftar</button>
+          <form id="form-daftar-baru">
+            <label>Nama perangkat<input id="nama-perangkat" name="nama-perangkat" type="text" maxlength="30" required autocomplete="off" placeholder="Contoh: HP utama"></label>
+            <button type="submit" class="tombol tombol-aksi">Daftarkan perangkat baru</button>
+          </form>
+          <p class="kecil">Nama dipakai untuk membedakan perangkat, misalnya “HP utama” dan “HP cadangan”.</p>
+          <p class="kecil" id="catatan-faktor-aktif" hidden>Authenticator yang sudah aktif belum bisa dihapus dari halaman ini.</p>
+        </div>
         <button type="button" id="keluar" class="tombol tombol-aksi">Keluar</button>
         <p><a href="/">Buka website</a></p>
       </section>
@@ -101,6 +115,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.min.js" integrity="sha384-JBR+x8blGwjDRO63aHCGiZMD4VNiTR4ZUGA+N6ZKLf3zNt1fK8IBpcgPaMrxqWBp" crossorigin="anonymous"></script>
   <script src="/config.js"></script>
   <script src="/js/dasar.js"></script>
+  <script src="/js/mfa.js"></script>
   <script src="/js/admin.js"></script>
 </body>
 </html>
