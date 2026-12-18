@@ -71,9 +71,9 @@ select email, raw_app_meta_data from auth.users;
 
 Baris admin harus memuat `{"role":"admin"}`.
 
-### 4.3 `03-aal2.sql` — belum dijalankan
+### 4.3 `03-aal2.sql` — sudah dijalankan pemilik (2026-12-18)
 
-Berkas `supabase/03-aal2.sql` **belum dijalankan** pada versi ini. Kode 2c (login dengan kode 6 angka) sudah diuji pemilik dengan Supabase asli: hapus faktor berhasil lalu keluar otomatis ke form login; login ulang meminta kode 6 angka dan panel tampil setelah kode benar; pada faktor aktif terakhir tombol hapus tidak tersedia dan ada catatan di layar (aturan klien); tambah perangkat di sesi aal2 berhasil; Ctrl+R di panel membuat panel tetap terbuka; kode salah saat pendaftaran menampilkan pesan umum dan kode benar berhasil. Kode salah di tantangan login tidak membuka panel dan menampilkan pesan umum; kode benar berikutnya membuka panel. `03-aal2.sql` tetap belum dijalankan. Setelah berkas itu dijalankan, perilaku tulis di sesi aal1 yang ditolak RLS belum diuji. Jangan menjalankannya sekarang. Berkas itu menambah syarat kunci dua langkah (aal2) pada aturan tulis. Sampai dijalankan, aturan tulis tetap memakai peran `app_metadata.role`.
+Berkas `supabase/03-aal2.sql` sudah dijalankan pemilik di SQL Editor pada 2026-12-18 dan diverifikasi lewat `pg_policies`: policy "admin kelola" dan "admin kelola foto" mensyaratkan aal2 pada `using` dan `with check`; policy "semua bisa lihat" tidak berubah. Konsekuensinya, aturan tulis sekarang mensyaratkan sesi aal2 sehingga admin harus login dengan kata sandi + kode 6 angka sebelum menyimpan data. Kode 2c (login dengan kode 6 angka) sudah diuji pemilik dengan Supabase asli: hapus faktor berhasil lalu keluar otomatis ke form login; login ulang meminta kode 6 angka dan panel tampil setelah kode benar; pada faktor aktif terakhir tombol hapus tidak tersedia dan ada catatan di layar (aturan klien); tambah perangkat di sesi aal2 berhasil; Ctrl+R di panel membuat panel tetap terbuka; kode salah saat pendaftaran menampilkan pesan umum dan kode benar berhasil. Kode salah di tantangan login tidak membuka panel dan menampilkan pesan umum; kode benar berikutnya membuka panel. Belum diuji: penolakan tulis di sesi aal1 oleh RLS, tulis berhasil di sesi aal2, dan penolakan server saat menghapus faktor aktif terakhir.
 
 ### 4.4 Periksa hasilnya
 
@@ -205,7 +205,7 @@ Kalau perubahan tidak langsung terlihat, tunggu satu menit lalu muat ulang paksa
 | Halaman admin menampilkan "Admin belum tersambung" | `public/config.js` masih berisi contoh. Isi `SUPABASE_URL` dan `SUPABASE_KEY` seperti di bab 6. |
 | Halaman admin menampilkan "Komponen login gagal dimuat" | Pustaka Supabase tidak termuat: CDN diblokir atau koneksi sedang offline, atau hash SRI tidak cocok karena berkasnya berubah. Klik tombol muat ulang, lalu periksa jaringan dan pengaturan pemblokir iklan. |
 | Halaman admin menampilkan "Terlalu banyak percobaan masuk" | Supabase membatasi percobaan masuk yang gagal berturut-turut. Tunggu beberapa menit, lalu coba lagi dengan kata sandi yang benar. |
-| Simpan data gagal, muncul galat RLS atau `permission denied` | `03-aal2.sql` sengaja belum dijalankan sehingga penulisan data masih dijaga oleh aturan RLS berdasarkan peran `app_metadata.role`; kode 2c sudah diuji pemilik dengan Supabase asli. Setelah `03-aal2.sql` dijalankan, penolakan tulis di sesi aal1 oleh RLS belum diuji. Bila muncul galat ini sekarang, penyebabnya kemungkinan peran akun belum diset: jalankan `supabase/02-jadikan-admin.sql` (bab 4.2), lalu keluar dan masuk lagi. |
+| Simpan data gagal, muncul galat RLS atau `permission denied` | `03-aal2.sql` sudah dijalankan (2026-12-18) sehingga RLS mensyaratkan sesi aal2 untuk menulis. Bila galat muncul padahal panel terbuka, pastikan sesi benar-benar aal2: muat ulang lalu masuk lagi dengan kode 6 angka. Bila panel belum terbuka, penyebabnya peran/level. Penolakan tulis di sesi aal1 oleh RLS belum diuji. Bila peran akun belum diset, jalankan `supabase/02-jadikan-admin.sql` (bab 4.2), lalu keluar dan masuk lagi. |
 | Halaman admin meminta kode 6 angka | Itu verifikasi dua langkah (2c). Isi kode 6 angka dari aplikasi authenticator; bila terdaftar lebih dari satu authenticator, pilih perangkat di layar pemilih. Panel admin hanya tampil setelah level sesi `aal2`. |
 | Authenticator hilang | Halaman admin belum menyediakan pemulihan authenticator. Gunakan authenticator lain yang masih terdaftar; bila tidak ada yang tersisa, akun perlu ditangani di luar halaman ini. |
 | Menghapus authenticator aktif terakhir | Halaman admin tidak menyediakan tombol hapus bila hanya tersisa satu faktor aktif; ada catatan di layar. Ini aturan klien. Penolakan server untuk penghapusan faktor aktif terakhir belum diuji. |
@@ -223,12 +223,14 @@ Sudah ada:
 - Login admin dengan email + kata sandi (sudah diuji pemilik; login berhasil pada commit 9df38f4, muat ulang dan logout lintas tab belum dikonfirmasi).
 - Daftar authenticator (2b): sudah diuji pemilik dengan Supabase asli — dua authenticator terdaftar dan aktif (hp utama, HP cadangan) dalam satu sesi; perangkat tambahan berhasil didaftarkan dalam sesi aal2 tepat setelah verifikasi, sedangkan setelah logout dan login ulang dengan kata sandi (aal1) pendaftaran perangkat ketiga ditolak dengan `insufficient_aal` dan pesan sesi belum terverifikasi dua langkah.
 - Login dengan kode authenticator 6 angka (2c): sudah diuji pemilik dengan Supabase asli — hapus faktor berhasil lalu keluar otomatis ke form login (teramati); login ulang meminta kode 6 angka dan panel tampil setelah kode benar; pada faktor aktif terakhir tombol hapus tidak tersedia dan ada catatan di layar (aturan klien); tambah perangkat di sesi aal2 berhasil; Ctrl+R di panel membuat panel tetap terbuka (level sesi bertahan); kode salah saat pendaftaran menampilkan pesan umum dan kode benar berhasil; kode salah di tantangan login tidak membuka panel dan menampilkan pesan umum, lalu kode benar membuka panel.
+- Aturan RLS tulis mensyaratkan sesi aal2 pada tabel `mobil` dan bucket `foto`: `supabase/03-aal2.sql` sudah dijalankan pemilik pada 2026-12-18 dan diverifikasi lewat `pg_policies` (policy "admin kelola" dan "admin kelola foto" mensyaratkan aal2 di `using` dan `with check`; "semua bisa lihat" tidak berubah).
 
 Belum ada:
 
 - Halaman beranda sebenarnya (masih kerangka sementara, dan sengaja `noindex`).
 - Penolakan server saat menghapus faktor aktif terakhir belum diuji (saat ini dicegah di klien).
-- Penolakan tulis di sesi aal1 oleh RLS setelah `03-aal2.sql` dijalankan belum diuji (`03-aal2.sql` belum dijalankan).
+- Penolakan tulis di sesi aal1 oleh RLS belum diuji.
+- Tulis berhasil di sesi aal2 belum diuji.
 - Unggah dan pengelolaan foto.
 - Halaman detail dan pratinjau `/mobil/:id`.
 - Hosting produksi dengan domain sendiri.
