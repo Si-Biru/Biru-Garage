@@ -73,7 +73,7 @@ Baris admin harus memuat `{"role":"admin"}`.
 
 ### 4.3 `03-aal2.sql` — belum dijalankan
 
-Berkas `supabase/03-aal2.sql` **belum dijalankan** pada versi ini. Kode 2c (login dengan kode 6 angka) sudah ada dan lolos uji tiruan, tetapi belum diverifikasi dengan Supabase asli. Pemilik menjalankan berkas ini manual setelah 2c terbukti di browser dengan Supabase asli: login -> kode -> aal2, muat ulang di aal2, hapus faktor, dan larangan hapus faktor terakhir. Jangan menjalankannya sekarang. Berkas itu menambah syarat kunci dua langkah (aal2) pada aturan tulis. Sampai dijalankan, aturan tulis tetap memakai peran `app_metadata.role`.
+Berkas `supabase/03-aal2.sql` **belum dijalankan** pada versi ini. Kode 2c (login dengan kode 6 angka) sudah diuji pemilik dengan Supabase asli: hapus faktor berhasil lalu keluar otomatis ke form login; login ulang meminta kode 6 angka dan panel tampil setelah kode benar; pada faktor aktif terakhir tombol hapus tidak tersedia dan ada catatan di layar (aturan klien); tambah perangkat di sesi aal2 berhasil; Ctrl+R di panel membuat panel tetap terbuka; kode salah saat pendaftaran menampilkan pesan umum dan kode benar berhasil. Kode salah di tantangan login tidak membuka panel dan menampilkan pesan umum; kode benar berikutnya membuka panel. `03-aal2.sql` tetap belum dijalankan. Setelah berkas itu dijalankan, perilaku tulis di sesi aal1 yang ditolak RLS belum diuji. Jangan menjalankannya sekarang. Berkas itu menambah syarat kunci dua langkah (aal2) pada aturan tulis. Sampai dijalankan, aturan tulis tetap memakai peran `app_metadata.role`.
 
 ### 4.4 Periksa hasilnya
 
@@ -205,9 +205,10 @@ Kalau perubahan tidak langsung terlihat, tunggu satu menit lalu muat ulang paksa
 | Halaman admin menampilkan "Admin belum tersambung" | `public/config.js` masih berisi contoh. Isi `SUPABASE_URL` dan `SUPABASE_KEY` seperti di bab 6. |
 | Halaman admin menampilkan "Komponen login gagal dimuat" | Pustaka Supabase tidak termuat: CDN diblokir atau koneksi sedang offline, atau hash SRI tidak cocok karena berkasnya berubah. Klik tombol muat ulang, lalu periksa jaringan dan pengaturan pemblokir iklan. |
 | Halaman admin menampilkan "Terlalu banyak percobaan masuk" | Supabase membatasi percobaan masuk yang gagal berturut-turut. Tunggu beberapa menit, lalu coba lagi dengan kata sandi yang benar. |
-| Simpan data gagal, muncul galat RLS atau `permission denied` | `03-aal2.sql` sengaja belum dijalankan sehingga penulisan data masih dijaga oleh aturan RLS berdasarkan peran `app_metadata.role`; kode 2c baru diuji dengan SDK tiruan dan belum dengan Supabase asli. Bila muncul galat ini sekarang, penyebabnya kemungkinan peran akun belum diset: jalankan `supabase/02-jadikan-admin.sql` (bab 4.2), lalu keluar dan masuk lagi. |
+| Simpan data gagal, muncul galat RLS atau `permission denied` | `03-aal2.sql` sengaja belum dijalankan sehingga penulisan data masih dijaga oleh aturan RLS berdasarkan peran `app_metadata.role`; kode 2c sudah diuji pemilik dengan Supabase asli. Setelah `03-aal2.sql` dijalankan, penolakan tulis di sesi aal1 oleh RLS belum diuji. Bila muncul galat ini sekarang, penyebabnya kemungkinan peran akun belum diset: jalankan `supabase/02-jadikan-admin.sql` (bab 4.2), lalu keluar dan masuk lagi. |
 | Halaman admin meminta kode 6 angka | Itu verifikasi dua langkah (2c). Isi kode 6 angka dari aplikasi authenticator; bila terdaftar lebih dari satu authenticator, pilih perangkat di layar pemilih. Panel admin hanya tampil setelah level sesi `aal2`. |
 | Authenticator hilang | Halaman admin belum menyediakan pemulihan authenticator. Gunakan authenticator lain yang masih terdaftar; bila tidak ada yang tersisa, akun perlu ditangani di luar halaman ini. |
+| Menghapus authenticator aktif terakhir | Halaman admin tidak menyediakan tombol hapus bila hanya tersisa satu faktor aktif; ada catatan di layar. Ini aturan klien. Penolakan server untuk penghapusan faktor aktif terakhir belum diuji. |
 | Unggah foto ditolak | Foto bukan JPEG, atau ukurannya lebih dari 2 MB. Kecilkan dan ubah ke JPEG dulu. |
 | Perubahan `config.js` tidak terlihat | Cache browser. File ini disetel `max-age=0, must-revalidate` (selalu meminta versi terbaru) di `netlify.toml`, jadi perubahan biasanya langsung terlihat tanpa perlu hapus cache. Kalau masih terlihat versi lama, muat ulang paksa dengan `Ctrl+F5`. |
 | Daftar mobil tidak muncul, halaman kosong | `SUPABASE_URL` atau `SUPABASE_KEY` salah, atau tabel `mobil` masih kosong. Periksa bab 6, lalu isi satu data percobaan. |
@@ -215,18 +216,19 @@ Kalau perubahan tidak langsung terlihat, tunggu satu menit lalu muat ulang paksa
 
 ## 11. Status fitur versi ini
 
-Versi ini berisi kerangka situs ditambah login admin (2a), kode pendaftaran authenticator (2b), dan login dengan kode authenticator 6 angka (2c) yang baru diuji dengan SDK tiruan. Berikut status tiap fitur.
+Versi ini berisi kerangka situs ditambah login admin (2a), kode pendaftaran authenticator (2b), dan login dengan kode authenticator 6 angka (2c) yang sudah diuji pemilik dengan Supabase asli. Berikut status tiap fitur.
 
 Sudah ada:
 
 - Login admin dengan email + kata sandi (sudah diuji pemilik; login berhasil pada commit 9df38f4, muat ulang dan logout lintas tab belum dikonfirmasi).
 - Daftar authenticator (2b): sudah diuji pemilik dengan Supabase asli — dua authenticator terdaftar dan aktif (hp utama, HP cadangan) dalam satu sesi; perangkat tambahan berhasil didaftarkan dalam sesi aal2 tepat setelah verifikasi, sedangkan setelah logout dan login ulang dengan kata sandi (aal1) pendaftaran perangkat ketiga ditolak dengan `insufficient_aal` dan pesan sesi belum terverifikasi dua langkah.
-- Login dengan kode authenticator 6 angka (2c): kode sudah selesai dan lolos uji tiruan/harness serta Chrome headless; belum diverifikasi dengan Supabase asli.
+- Login dengan kode authenticator 6 angka (2c): sudah diuji pemilik dengan Supabase asli — hapus faktor berhasil lalu keluar otomatis ke form login (teramati); login ulang meminta kode 6 angka dan panel tampil setelah kode benar; pada faktor aktif terakhir tombol hapus tidak tersedia dan ada catatan di layar (aturan klien); tambah perangkat di sesi aal2 berhasil; Ctrl+R di panel membuat panel tetap terbuka (level sesi bertahan); kode salah saat pendaftaran menampilkan pesan umum dan kode benar berhasil; kode salah di tantangan login tidak membuka panel dan menampilkan pesan umum, lalu kode benar membuka panel.
 
 Belum ada:
 
 - Halaman beranda sebenarnya (masih kerangka sementara, dan sengaja `noindex`).
-- Verifikasi login dengan kode authenticator 6 angka (2c) dengan Supabase asli: login -> kode -> aal2, muat ulang di aal2, hapus faktor, larangan hapus faktor terakhir (pemilik akan menguji di browser sebelum `03-aal2.sql` dijalankan).
+- Penolakan server saat menghapus faktor aktif terakhir belum diuji (saat ini dicegah di klien).
+- Penolakan tulis di sesi aal1 oleh RLS setelah `03-aal2.sql` dijalankan belum diuji (`03-aal2.sql` belum dijalankan).
 - Unggah dan pengelolaan foto.
 - Halaman detail dan pratinjau `/mobil/:id`.
 - Hosting produksi dengan domain sendiri.
