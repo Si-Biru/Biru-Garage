@@ -1,4 +1,4 @@
-/* Daftar authenticator admin (tugas 2b).
+/* Daftar authenticator admin (tugas 2b + mode tambah/bootstrap 2c).
    Rahasia TOTP hanya hidup di DOM layar #daftar: tidak pernah lewat HTML mentah,
    penyimpanan, cookie, URL, atau log konsol. QR selalu data URI di #qr.src, dan
    nama faktor dari server selalu ditulis dengan textContent. */
@@ -10,6 +10,9 @@
 
   let db = null;
   let tampilLayar = function () {};
+  let mintaPanel = async function () { return false; };
+  let izinHapusAktif = function () { return false; };
+  let sesiTurun = function () {};
 
   // Hanya di closure: tidak pernah global, atribut data, atau penyimpanan.
   let faktorId = null;
@@ -18,12 +21,14 @@
   let faktorTerverifikasi = [];
   let pernahDimuat = false;
   let sibuk = false;
+  let modeDaftar = "tambah";
 
   const E = {
     qr: null, rahasia: null, namaAktif: null, keterangan: null, panel: null,
     catatan: null, formBaru: null, inputNama: null, formDaftar: null,
     tombolDaftarBaru: null, tombolAktifkan: null, tombolUlang: null,
-    tombolBatal: null, tombolSalin: null, tombolMuat: null
+    tombolBatal: null, tombolSalin: null, tombolMuat: null,
+    tahapQr: null, tahapNama: null, tombolTambah: null
   };
 
   function ambilUnsur() {
@@ -42,6 +47,9 @@
     E.tombolBatal = D.el("batal-daftar");
     E.tombolSalin = D.el("salin");
     E.tombolMuat = D.el("muat-faktor");
+    E.tahapQr = D.el("tahap-qr");
+    E.tahapNama = D.el("tahap-nama");
+    E.tombolTambah = D.el("tambah-perangkat");
   }
 
   function aturSibuk(tombol, aktif) {
@@ -71,6 +79,12 @@
     return "";
   }
 
+  function statusGalat(galat) {
+    if (galat && typeof galat.status === "number") return galat.status;
+    if (galat && galat.cause && typeof galat.cause.status === "number") return galat.cause.status;
+    return null;
+  }
+
   function tanggalId(nilai) {
     if (!nilai) return "";
     const waktu = new Date(String(nilai));
@@ -97,7 +111,7 @@
     });
   }
 
-  function buatBaris(faktor) {
+  function buatBaris(faktor, bolehHapus) {
     const baris = document.createElement("li");
     baris.className = "faktor-baris";
 
@@ -128,6 +142,18 @@
       tombol.setAttribute("aria-label", "Batalkan " + namaFaktor(faktor));
       if (faktor && faktor.id) tombol.setAttribute("data-faktor-id", String(faktor.id));
       baris.appendChild(tombol);
+      return baris;
+    }
+
+    // Hapus faktor terverifikasi hanya bila izin (panel + aal2) dan masih ada sisa faktor aktif.
+    if (bolehHapus) {
+      const tombol = document.createElement("button");
+      tombol.type = "button";
+      tombol.className = "faktor-hapus";
+      tombol.textContent = "Hapus";
+      tombol.setAttribute("aria-label", "Hapus " + namaFaktor(faktor));
+      if (faktor && faktor.id) tombol.setAttribute("data-hapus-faktor-id", String(faktor.id));
+      baris.appendChild(tombol);
     }
 
     return baris;
@@ -143,14 +169,21 @@
 
   function renderFaktor(daftar) {
     const urut = urutkanFaktor(daftar);
+    const jumlahAktif = urut.filter((f) => f && f.status === "verified").length;
+    let bolehHapus = false;
+    try {
+      bolehHapus = jumlahAktif > 1 && izinHapusAktif() === true;
+    } catch (galat) {
+      bolehHapus = false;
+    }
     if (E.panel) {
       E.panel.textContent = "";
       const potongan = document.createDocumentFragment();
-      for (const faktor of urut) potongan.appendChild(buatBaris(faktor));
+      for (const faktor of urut) potongan.appendChild(buatBaris(faktor, bolehHapus));
       E.panel.appendChild(potongan);
     }
     if (E.keterangan) E.keterangan.textContent = ringkasFaktor(urut);
-    if (E.catatan) E.catatan.hidden = !urut.some((f) => f && f.status === "verified");
+    if (E.catatan) E.catatan.hidden = jumlahAktif !== 1;
   }
 
   async function muatFaktor() {
@@ -188,17 +221,47 @@
     aturSibuk(E.tombolAktifkan, false);
   }
 
-  function bersihkanRahasia() {
-    kosongkanKode();
+  function resetTahapNama() {
     faktorId = null;
     namaAktif = "";
+    kosongkanKode();
+    if (E.tahapNama) E.tahapNama.hidden = false;
+    if (E.tahapQr) E.tahapQr.hidden = true;
+    if (E.formBaru) E.formBaru.reset();
+    if (E.formBaru) E.formBaru.removeAttribute("aria-busy");
+    if (E.inputNama) E.inputNama.value = "";
     if (E.namaAktif) E.namaAktif.textContent = "";
     aturSibuk(E.tombolDaftarBaru, false);
     aturSibuk(E.tombolUlang, false);
     aturSibuk(E.tombolBatal, false);
+  }
+
+  function bersihkanRahasia() {
+    kosongkanKode();
+    resetTahapNama();
+    modeDaftar = "tambah";
+    if (E.tombolBatal) E.tombolBatal.hidden = true;
+    if (E.tombolUlang) E.tombolUlang.hidden = true;
+    if (E.keterangan) E.keterangan.textContent = "";
+    if (E.panel) E.panel.textContent = "";
     if (E.formDaftar) E.formDaftar.removeAttribute("aria-busy");
     if (E.formBaru) E.formBaru.removeAttribute("aria-busy");
     sibuk = false;
+  }
+
+  /* Masuk ke #daftar di tahap nama. mode "tambah" dibuka dari panel (aal2),
+     mode "bootstrap" dipakai saat admin belum punya faktor terverifikasi. */
+  function bukaDaftar(opsi) {
+    const mode = opsi && opsi.mode === "bootstrap" ? "bootstrap" : "tambah";
+    resetTahapNama();
+    modeDaftar = mode;
+    if (E.tombolBatal) E.tombolBatal.hidden = mode === "bootstrap";
+    if (E.tombolUlang) E.tombolUlang.hidden = true;
+    if (E.keterangan) E.keterangan.textContent = "";
+    if (E.panel) E.panel.textContent = "";
+    if (E.formDaftar) E.formDaftar.removeAttribute("aria-busy");
+    if (E.formBaru) E.formBaru.removeAttribute("aria-busy");
+    tampilLayar("daftar", false);
   }
 
   function pilihTeks(node) {
@@ -255,10 +318,14 @@
     const qrKode = totp && typeof totp.qr_code === "string" ? totp.qr_code : "";
     const rahasiaBaru = totp && typeof totp.secret === "string" ? totp.secret : "";
     const id = (data && data.id) || (totp && totp.id) || "";
+    const qrSah = qrKode.indexOf("data:image/") === 0;
 
-    if (!id || !qrKode || !rahasiaBaru) {
+    if (!id || !qrKode || !qrSah || !rahasiaBaru) {
       kosongkanKode();
       faktorId = null;
+      if (E.tahapNama) E.tahapNama.hidden = true;
+      if (E.tahapQr) E.tahapQr.hidden = false;
+      if (E.tombolBatal) E.tombolBatal.hidden = false;
       tampilLayar("daftar");
       if (E.tombolUlang) E.tombolUlang.hidden = false;
       D.pesanGalat("Kode pendaftaran tidak lengkap dari server. Tekan \u201cBuat kode baru\u201d, lalu coba lagi.");
@@ -271,6 +338,9 @@
     if (E.formDaftar) E.formDaftar.reset();
     aturSibuk(E.tombolAktifkan, false);
     if (E.tombolUlang) E.tombolUlang.hidden = true;
+    if (E.tahapNama) E.tahapNama.hidden = true;
+    if (E.tahapQr) E.tahapQr.hidden = false;
+    if (E.tombolBatal) E.tombolBatal.hidden = false;
     if (E.qr) E.qr.src = qrKode;
     tampilLayar("daftar");
     return true;
@@ -372,9 +442,17 @@
 
     if (!galat) {
       bersihkanRahasia();
-      tampilLayar("panel", false);
-      D.pesanStatus("Authenticator berhasil diaktifkan.");
-      muatFaktor();
+      // Panel hanya boleh tampil setelah level aal2 diperiksa ulang oleh admin.
+      let buka = false;
+      try {
+        buka = (await mintaPanel()) === true;
+      } catch (e) {
+        buka = false;
+      }
+      if (buka) {
+        D.pesanStatus("Authenticator berhasil diaktifkan.");
+        muatFaktor();
+      }
       return;
     }
 
@@ -396,8 +474,7 @@
     if (sibuk) return;
     const nama = namaAktif;
     if (!nama) {
-      tampilLayar("panel", false);
-      muatFaktor();
+      await mintaPanel("Sesi belum terverifikasi dua langkah. Masuk lagi.");
       return;
     }
 
@@ -432,25 +509,45 @@
 
   async function batalDaftar() {
     if (sibuk) return;
-    const idLama = faktorId;
-    bersihkanRahasia();
-    tampilLayar("panel", false);
+    const modeSebelum = modeDaftar;
+    const diTahapQr = Boolean(E.tahapQr && !E.tahapQr.hidden);
 
-    if (idLama) {
-      sibuk = true;
-      aturSibuk(E.tombolBatal, true);
-      try {
-        const hasil = await db.auth.mfa.unenroll({ factorId: idLama });
-        if (hasil && hasil.error) throw hasil.error;
-      } catch (galat) {
-        D.pesanGalat(D.pesanGalatMfa(galat));
-      } finally {
-        sibuk = false;
-        aturSibuk(E.tombolBatal, false);
-      }
+    if (!diTahapQr) {
+      // Tahap nama: belum ada faktor tertunda yang perlu di-unenroll.
+      if (modeSebelum === "bootstrap") return;
+      resetTahapNama();
+      await mintaPanel("Sesi belum terverifikasi dua langkah. Masuk lagi.");
+      return;
     }
 
-    muatFaktor();
+    const idLama = faktorId;
+    sibuk = true;
+    aturSibuk(E.tombolBatal, true);
+    let galat = null;
+    try {
+      if (idLama) {
+        const hasil = await db.auth.mfa.unenroll({ factorId: idLama });
+        galat = hasil && hasil.error ? hasil.error : null;
+      }
+    } catch (e) {
+      galat = e;
+    } finally {
+      sibuk = false;
+      aturSibuk(E.tombolBatal, false);
+    }
+
+    if (galat && kodeGalat(galat) !== "mfa_factor_not_found") {
+      D.pesanGalat(D.pesanGalatMfa(galat));
+      return;
+    }
+
+    bersihkanRahasia();
+    if (modeSebelum === "tambah") {
+      await mintaPanel("Pendaftaran dibatalkan. Sesi belum terverifikasi dua langkah. Masuk lagi.");
+      return;
+    }
+    bukaDaftar({ mode: "bootstrap" });
+    D.pesanStatus("Pendaftaran dibatalkan.");
   }
 
   async function batalkanFaktor(id, tombol) {
@@ -478,19 +575,86 @@
     muatFaktor();
   }
 
+  async function hapusFaktor(id, tombol) {
+    if (!id || sibuk) return;
+    if (izinHapusAktif() !== true) return;
+    const faktor = faktorTerverifikasi.find((f) => f && String(f.id) === String(id));
+    if (!faktor) return;
+
+    // Server tetap memeriksa ulang; ini hanya mencegah permintaan yang pasti ditolak.
+    if (faktorTerverifikasi.length <= 1) {
+      D.pesanGalat("Authenticator aktif terakhir tidak bisa dihapus.");
+      if (E.catatan) E.catatan.hidden = false;
+      return;
+    }
+
+    const nama = namaFaktor(faktor);
+    const yakin = window.confirm('Hapus authenticator "' + nama + '"? Setelah dihapus Anda akan keluar dan harus masuk lagi memakai authenticator yang tersisa.');
+    if (!yakin) return;
+
+    sibuk = true;
+    aturSibuk(tombol, true);
+    D.bersihkanPesan();
+    let galat = null;
+    try {
+      const hasil = await db.auth.mfa.unenroll({ factorId: id });
+      galat = hasil && hasil.error ? hasil.error : null;
+    } catch (e) {
+      galat = e;
+    } finally {
+      sibuk = false;
+      aturSibuk(tombol, false);
+    }
+
+    if (!galat) {
+      sesiTurun("Authenticator sudah dihapus. Masuk lagi dengan kata sandi dan kode dari authenticator yang tersisa.");
+      return;
+    }
+
+    const kode = kodeGalat(galat);
+    if (kode === "insufficient_aal") {
+      sesiTurun(D.pesanGalatMfa(galat, "panel"));
+      return;
+    }
+    if (kode === "mfa_factor_not_found") {
+      sesiTurun("Authenticator sudah tidak terdaftar. Masuk lagi untuk memeriksa keadaan akun.");
+      return;
+    }
+
+    // Hanya penolakan server yang jelas (4xx, mis. 429) yang membuat sesi tetap dipercaya.
+    const status = statusGalat(galat);
+    const jelasDitolak = typeof status === "number" && status >= 400 && status < 500;
+    if (!jelasDitolak) {
+      sesiTurun("Tidak bisa memastikan authenticator sudah terhapus. Masuk lagi untuk memeriksa keadaan authenticator.");
+      return;
+    }
+
+    D.pesanGalat(D.pesanGalatMfa(galat, "panel"));
+  }
+
   function pasangPanelFaktor() {
     if (!E.panel) return;
     E.panel.addEventListener("click", (kejadian) => {
       const sasaran = kejadian.target;
-      const tombol = sasaran && sasaran.closest ? sasaran.closest("button[data-faktor-id]") : null;
-      if (!tombol || !E.panel.contains(tombol)) return;
-      batalkanFaktor(tombol.getAttribute("data-faktor-id") || "", tombol);
+      if (!sasaran || !sasaran.closest) return;
+      const tombolHapus = sasaran.closest("button[data-hapus-faktor-id]");
+      if (tombolHapus && E.panel.contains(tombolHapus)) {
+        hapusFaktor(tombolHapus.getAttribute("data-hapus-faktor-id") || "", tombolHapus);
+        return;
+      }
+      const tombolBatal = sasaran.closest("button[data-faktor-id]");
+      if (tombolBatal && E.panel.contains(tombolBatal)) {
+        batalkanFaktor(tombolBatal.getAttribute("data-faktor-id") || "", tombolBatal);
+      }
     });
   }
 
   function pasang(opsi) {
     db = opsi && opsi.db ? opsi.db : null;
     if (opsi && typeof opsi.tampil === "function") tampilLayar = opsi.tampil;
+    if (opsi && typeof opsi.mintaPanel === "function") mintaPanel = opsi.mintaPanel;
+    if (opsi && typeof opsi.izinHapusAktif === "function") izinHapusAktif = opsi.izinHapusAktif;
+    if (opsi && typeof opsi.sesiTurun === "function") sesiTurun = opsi.sesiTurun;
     ambilUnsur();
 
     if (E.formBaru) E.formBaru.addEventListener("submit", kirimDaftarBaru);
@@ -499,6 +663,7 @@
     if (E.tombolBatal) E.tombolBatal.addEventListener("click", batalDaftar);
     if (E.tombolUlang) E.tombolUlang.addEventListener("click", ulangiDaftar);
     if (E.tombolMuat) E.tombolMuat.addEventListener("click", () => muatFaktor());
+    if (E.tombolTambah) E.tombolTambah.addEventListener("click", () => bukaDaftar({ mode: "tambah" }));
     if (E.qr) E.qr.addEventListener("error", qrGagal);
     pasangPanelFaktor();
 
@@ -513,6 +678,7 @@
   window.Mfa = {
     pasang: pasang,
     muatFaktor: muatFaktor,
-    bersihkanRahasia: bersihkanRahasia
+    bersihkanRahasia: bersihkanRahasia,
+    bukaDaftar: bukaDaftar
   };
 })();

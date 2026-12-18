@@ -28,7 +28,8 @@
 
       <section id="memeriksa">
         <h1 tabindex="-1">Memeriksa sesi…</h1>
-        <p role="status" aria-busy="true">Memuat…</p>
+        <p role="status" aria-busy="true" id="memeriksa-muat">Memuat…</p>
+        <button type="button" id="coba-periksa" hidden>Coba periksa lagi</button>
       </section>
 
       <section id="belum-config" hidden>
@@ -56,32 +57,44 @@
 
       <section id="daftar" hidden>
         <h1 tabindex="-1">Daftarkan authenticator</h1>
-        <p class="kecil">Perangkat: <strong id="nama-perangkat-aktif"></strong></p>
-        <p>Pindai kode di bawah dengan aplikasi authenticator, lalu ketik kode 6 angka yang muncul.</p>
-        <img id="qr" alt="Kode QR pendaftaran authenticator" width="240" height="240">
-        <p>Tidak bisa memindai? Ketik kode ini di aplikasi:</p>
-        <p class="rahasia-baris"><code id="rahasia"></code> <button type="button" id="salin">Salin</button></p>
-        <p class="peringatan">Kode ini hanya tampil sekali. Jangan difoto atau dikirim lewat chat.</p>
-        <form id="form-daftar">
-          <label>Kode 6 angka<input name="kode-daftar" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autocomplete="one-time-code"></label>
-          <button type="submit" id="aktifkan" class="tombol tombol-aksi">Aktifkan</button>
-        </form>
-        <button type="button" id="daftar-ulang" hidden>Buat kode baru</button>
+        <div id="tahap-nama">
+          <form id="form-daftar-baru">
+            <label>Nama perangkat<input id="nama-perangkat" name="nama-perangkat" type="text" maxlength="30" required autocomplete="off" placeholder="Contoh: HP utama"></label>
+            <button type="submit" class="tombol tombol-aksi">Daftarkan perangkat baru</button>
+          </form>
+          <p class="kecil">Nama dipakai untuk membedakan perangkat, misalnya “HP utama” dan “HP cadangan”.</p>
+        </div>
+        <div id="tahap-qr" hidden>
+          <p class="kecil">Perangkat: <strong id="nama-perangkat-aktif"></strong></p>
+          <p>Pindai kode di bawah dengan aplikasi authenticator, lalu ketik kode 6 angka yang muncul.</p>
+          <img id="qr" alt="Kode QR pendaftaran authenticator" width="240" height="240">
+          <p>Tidak bisa memindai? Ketik kode ini di aplikasi:</p>
+          <p class="rahasia-baris"><code id="rahasia"></code> <button type="button" id="salin">Salin</button></p>
+          <p class="peringatan">Kode ini hanya tampil sekali. Jangan difoto atau dikirim lewat chat.</p>
+          <form id="form-daftar">
+            <label>Kode 6 angka<input name="kode-daftar" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autocomplete="one-time-code"></label>
+            <button type="submit" id="aktifkan" class="tombol tombol-aksi">Aktifkan</button>
+          </form>
+          <button type="button" id="daftar-ulang" hidden>Buat kode baru</button>
+        </div>
         <button type="button" id="batal-daftar">Batalkan pendaftaran</button>
+        <button type="button" id="keluar-daftar">Keluar</button>
       </section>
 
       <section id="kode" hidden>
         <h1 tabindex="-1">Kode authenticator</h1>
         <p>Masukkan 6 angka dari aplikasi authenticator Anda.</p>
+        <p class="kecil">Perangkat: <strong id="faktor-kode"></strong></p>
         <form id="form-kode">
           <label>Kode 6 angka<input name="kode-masuk" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autocomplete="one-time-code"></label>
           <button type="submit" class="tombol tombol-aksi">Verifikasi</button>
         </form>
+        <button type="button" id="ganti-faktor" hidden>Ganti authenticator</button>
         <button type="button" id="keluar-kode">Keluar</button>
       </section>
 
       <section id="pemilih" hidden>
-        <h1 tabindex="-1">Pilih authenticator</h1>
+        <h1 tabindex="-1" id="judul-pemilih">Pilih authenticator</h1>
         <p>Akun ini punya lebih dari satu authenticator terdaftar. Pilih yang sedang Anda pakai.</p>
         <div id="daftar-faktor"></div>
         <button type="button" id="keluar-pemilih">Keluar</button>
@@ -99,12 +112,8 @@
           <p id="keterangan-faktor" class="kecil">Memuat daftar authenticator…</p>
           <ul id="faktor-panel" class="daftar-faktor"></ul>
           <button type="button" id="muat-faktor">Muat ulang daftar</button>
-          <form id="form-daftar-baru">
-            <label>Nama perangkat<input id="nama-perangkat" name="nama-perangkat" type="text" maxlength="30" required autocomplete="off" placeholder="Contoh: HP utama"></label>
-            <button type="submit" class="tombol tombol-aksi">Daftarkan perangkat baru</button>
-          </form>
-          <p class="kecil">Nama dipakai untuk membedakan perangkat, misalnya “HP utama” dan “HP cadangan”.</p>
-          <p class="kecil" id="catatan-faktor-aktif" hidden>Authenticator yang sudah aktif belum bisa dihapus dari halaman ini.</p>
+          <button type="button" id="tambah-perangkat">Tambah perangkat</button>
+          <p class="kecil" id="catatan-faktor-aktif" hidden>Authenticator aktif terakhir tidak bisa dihapus.</p>
         </div>
         <button type="button" id="keluar" class="tombol tombol-aksi">Keluar</button>
         <p><a href="/">Buka website</a></p>
@@ -116,6 +125,7 @@
   <script src="/config.js"></script>
   <script src="/js/dasar.js"></script>
   <script src="/js/mfa.js"></script>
+  <script src="/js/aal2.js"></script>
   <script src="/js/admin.js"></script>
 </body>
 </html>

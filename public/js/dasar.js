@@ -87,8 +87,10 @@
     return "";
   }
 
-  /* Terjemahan galat MFA (Supabase). Pesan mentah tidak pernah dipakai. */
-  function pesanGalatMfa(error) {
+  /* Terjemahan galat MFA (Supabase). Pesan mentah tidak pernah dipakai.
+     konteks: "masuk" (tantangan kode), "panel" (kelola perangkat),
+     kosong/undefined (pendaftaran, perilaku 2b). */
+  function pesanGalatMfa(error, konteks) {
     const status = statusDari(error);
     const kode = teksDari(error, "code");
     const nama = teksDari(error, "name");
@@ -107,13 +109,15 @@
       return "Tidak bisa menghubungi server. Periksa koneksi, lalu coba lagi.";
     }
     if (kode === "mfa_factor_not_found") {
+      if (konteks === "masuk") return "Authenticator yang dipilih sudah tidak terdaftar. Pilih authenticator lain, atau masuk lagi bila tidak ada yang tersisa.";
+      if (konteks === "panel") return "Authenticator sudah tidak terdaftar. Masuk lagi untuk memeriksa keadaan akun.";
       return "Kode pendaftaran sudah tidak berlaku. Tekan \u201cBuat kode baru\u201d, lalu coba lagi.";
     }
     if (kode === "mfa_factor_name_conflict") {
       return "Nama perangkat sudah dipakai. Pilih nama lain.";
     }
     if (kode === "insufficient_aal") {
-      return "Untuk menambah atau menghapus perangkat setelah keluar, diperlukan masuk dengan kode 6 angka. Fitur itu belum tersedia di versi ini.";
+      return "Sesi belum terverifikasi dua langkah. Masuk lagi dengan kata sandi dan kode 6 angka, lalu coba lagi.";
     }
     if (kode === "too_many_enrolled_mfa_factors") {
       return "Batas jumlah authenticator sudah tercapai. Gunakan perangkat yang sudah terdaftar.";

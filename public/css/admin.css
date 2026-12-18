@@ -156,6 +156,43 @@
   gap: 10px;
 }
 
+/* Tahap QR pendaftaran (tugas 2c): tahap nama disembunyikan saat QR tampil. */
+#tahap-qr {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+#faktor-kode { overflow-wrap: anywhere; }
+
+/* Pilihan authenticator di layar #pemilih: tombol penuh, target sentuh 44px. */
+#daftar-faktor button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+#daftar-faktor .pilih-nama {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+#daftar-faktor .pilih-meta {
+  font-size: 13px;
+  color: var(--teks-lembut);
+  overflow-wrap: anywhere;
+}
+
+#ganti-faktor {
+  align-self: flex-start;
+}
+
 /* Daftar authenticator di panel admin (tugas 2b). */
 .daftar-faktor {
   display: flex;
