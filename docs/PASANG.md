@@ -205,7 +205,7 @@ Kalau perubahan tidak langsung terlihat, tunggu satu menit lalu muat ulang paksa
 | Halaman admin menampilkan "Admin belum tersambung" | `public/config.js` masih berisi contoh. Isi `SUPABASE_URL` dan `SUPABASE_KEY` seperti di bab 6. |
 | Halaman admin menampilkan "Komponen login gagal dimuat" | Pustaka Supabase tidak termuat: CDN diblokir atau koneksi sedang offline, atau hash SRI tidak cocok karena berkasnya berubah. Klik tombol muat ulang, lalu periksa jaringan dan pengaturan pemblokir iklan. |
 | Halaman admin menampilkan "Terlalu banyak percobaan masuk" | Supabase membatasi percobaan masuk yang gagal berturut-turut. Tunggu beberapa menit, lalu coba lagi dengan kata sandi yang benar. |
-| Simpan data gagal, muncul galat RLS atau `permission denied` | `03-aal2.sql` sudah dijalankan (2026-12-18) sehingga RLS mensyaratkan sesi aal2 untuk menulis. Bila galat muncul padahal panel terbuka, pastikan sesi benar-benar aal2: muat ulang lalu masuk lagi dengan kode 6 angka. Bila panel belum terbuka, penyebabnya peran/level. Penolakan tulis di sesi aal1 oleh RLS belum diuji. Bila peran akun belum diset, jalankan `supabase/02-jadikan-admin.sql` (bab 4.2), lalu keluar dan masuk lagi. |
+| Simpan data gagal, muncul galat RLS atau `permission denied` | `03-aal2.sql` sudah dijalankan (2026-12-18) sehingga RLS mensyaratkan sesi aal2 untuk menulis. Bila galat muncul padahal panel terbuka, pastikan sesi benar-benar aal2: muat ulang lalu masuk lagi dengan kode 6 angka. Bila panel belum terbuka, penyebabnya peran/level. Diuji pemilik 2026-12-20: insert aal1 ditolak 403 kode 42501; update/hapus aal1 menghasilkan 0 baris (status 200) dan data tidak berubah. Bila peran akun belum diset, jalankan `supabase/02-jadikan-admin.sql` (bab 4.2), lalu keluar dan masuk lagi. |
 | Halaman admin meminta kode 6 angka | Itu verifikasi dua langkah (2c). Isi kode 6 angka dari aplikasi authenticator; bila terdaftar lebih dari satu authenticator, pilih perangkat di layar pemilih. Panel admin hanya tampil setelah level sesi `aal2`. |
 | Authenticator hilang | Halaman admin belum menyediakan pemulihan authenticator. Gunakan authenticator lain yang masih terdaftar; bila tidak ada yang tersisa, akun perlu ditangani di luar halaman ini. |
 | Menghapus authenticator aktif terakhir | Halaman admin tidak menyediakan tombol hapus bila hanya tersisa satu faktor aktif; ada catatan di layar. Ini aturan klien. Penolakan server untuk penghapusan faktor aktif terakhir belum diuji. |
@@ -217,22 +217,21 @@ Kalau perubahan tidak langsung terlihat, tunggu satu menit lalu muat ulang paksa
 
 ## 11. Status fitur versi ini
 
-Versi ini berisi kerangka situs ditambah login admin (2a), kode pendaftaran authenticator (2b), dan login dengan kode authenticator 6 angka (2c) yang sudah diuji pemilik dengan Supabase asli. Panel kelola data mobil (3a) sudah digabung ke main sebelum diuji (commit 5909107), tetapi belum diuji pemilik dengan Supabase asli. Berikut status tiap fitur.
+Versi ini berisi kerangka situs ditambah login admin (2a), kode pendaftaran authenticator (2b), dan login dengan kode authenticator 6 angka (2c) yang sudah diuji pemilik dengan Supabase asli. Panel kelola data mobil (3a) sudah digabung ke main (commit 5909107) dan diuji pemilik dengan Supabase asli pada 2026-12-20. Berikut status tiap fitur.
 
 Sudah ada:
 
 - Login admin dengan email + kata sandi (sudah diuji pemilik; login berhasil pada commit 9df38f4, muat ulang dan logout lintas tab belum dikonfirmasi).
 - Daftar authenticator (2b): sudah diuji pemilik dengan Supabase asli — dua authenticator terdaftar dan aktif (hp utama, HP cadangan) dalam satu sesi; perangkat tambahan berhasil didaftarkan dalam sesi aal2 tepat setelah verifikasi, sedangkan setelah logout dan login ulang dengan kata sandi (aal1) pendaftaran perangkat ketiga ditolak dengan `insufficient_aal` dan pesan sesi belum terverifikasi dua langkah.
 - Login dengan kode authenticator 6 angka (2c): sudah diuji pemilik dengan Supabase asli — hapus faktor berhasil lalu keluar otomatis ke form login (teramati); login ulang meminta kode 6 angka dan panel tampil setelah kode benar; pada faktor aktif terakhir tombol hapus tidak tersedia dan ada catatan di layar (aturan klien); tambah perangkat di sesi aal2 berhasil; Ctrl+R di panel membuat panel tetap terbuka (level sesi bertahan); kode salah saat pendaftaran menampilkan pesan umum dan kode benar berhasil; kode salah di tantangan login tidak membuka panel dan menampilkan pesan umum, lalu kode benar membuka panel.
+- Pengelolaan data mobil (3a): diuji pemilik dengan Supabase asli 2026-12-20 pada main (commit 5909107) — tambah, ubah, tandai terjual, dan hapus lewat antarmuka berhasil; harga bertitik ditolak; nama berisi HTML tampil sebagai teks apa adanya; insert aal2 berhasil (201, 1 baris); update aal2 berhasil (200, 1 baris); insert aal1 ditolak 403 kode 42501; update/hapus aal1 status 200 dengan 0 baris dan data tidak berubah (dicek lewat SQL); baris uji `UJI-` dibersihkan (2 baris dihapus, sisa 0).
 - Aturan RLS tulis mensyaratkan sesi aal2 pada tabel `mobil` dan bucket `foto`: `supabase/03-aal2.sql` sudah dijalankan pemilik pada 2026-12-18 dan diverifikasi lewat `pg_policies` (policy "admin kelola" dan "admin kelola foto" mensyaratkan aal2 di `using` dan `with check`; "semua bisa lihat" tidak berubah).
 
 Belum ada:
 
 - Halaman beranda sebenarnya (masih kerangka sementara, dan sengaja `noindex`).
 - Penolakan server saat menghapus faktor aktif terakhir belum diuji (saat ini dicegah di klien).
-- Penolakan tulis di sesi aal1 oleh RLS belum diuji.
-- Tulis berhasil di sesi aal2 belum diuji.
-- Pengelolaan data mobil (3a): sudah digabung ke main sebelum diuji (commit 5909107); menunggu uji pemilik dengan Supabase asli. Tiga blok uji Console (AAL2, AAL1, BERSIHKAN) ada di `docs/UJI-3A.md`.
+- Tombol Batal pada konfirmasi hapus mobil belum diuji.
 - Unggah dan pengelolaan foto (3b) belum dikerjakan.
 - Halaman detail dan pratinjau `/mobil/:id`.
 - Hosting produksi dengan domain sendiri.
