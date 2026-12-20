@@ -209,14 +209,15 @@ Kalau perubahan tidak langsung terlihat, tunggu satu menit lalu muat ulang paksa
 | Halaman admin meminta kode 6 angka | Itu verifikasi dua langkah (2c). Isi kode 6 angka dari aplikasi authenticator; bila terdaftar lebih dari satu authenticator, pilih perangkat di layar pemilih. Panel admin hanya tampil setelah level sesi `aal2`. |
 | Authenticator hilang | Halaman admin belum menyediakan pemulihan authenticator. Gunakan authenticator lain yang masih terdaftar; bila tidak ada yang tersisa, akun perlu ditangani di luar halaman ini. |
 | Menghapus authenticator aktif terakhir | Halaman admin tidak menyediakan tombol hapus bila hanya tersisa satu faktor aktif; ada catatan di layar. Ini aturan klien. Penolakan server untuk penghapusan faktor aktif terakhir belum diuji. |
-| Unggah foto ditolak | Foto bukan JPEG, atau ukurannya lebih dari 2 MB. Kecilkan dan ubah ke JPEG dulu. |
+| Muncul "Perubahan tidak diterapkan. Periksa sesi, lalu muat ulang daftar." | Baris yang diubah/dihapus sudah tidak ada atau ditolak RLS. Daftar dimuat ulang; pastikan sesi masih aal2 (keluar lalu masuk lagi dengan kode 6 angka) lalu coba lagi. Pesan ini sengaja netral karena halaman tidak bisa membedakan baris hilang dari penolakan RLS. |
+| Unggah foto ditolak | Foto bukan JPEG, atau ukurannya lebih dari 2 MB. Kecilkan dan ubah ke JPEG dulu. (Fitur unggah foto baru ada di tugas 3b.) |
 | Perubahan `config.js` tidak terlihat | Cache browser. File ini disetel `max-age=0, must-revalidate` (selalu meminta versi terbaru) di `netlify.toml`, jadi perubahan biasanya langsung terlihat tanpa perlu hapus cache. Kalau masih terlihat versi lama, muat ulang paksa dengan `Ctrl+F5`. |
 | Daftar mobil tidak muncul, halaman kosong | `SUPABASE_URL` atau `SUPABASE_KEY` salah, atau tabel `mobil` masih kosong. Periksa bab 6, lalu isi satu data percobaan. |
 | Halaman tampil tanpa gambar atau gaya | Folder publikasi salah. Pastikan deploy dari `public/` seperti diatur `netlify.toml`. |
 
 ## 11. Status fitur versi ini
 
-Versi ini berisi kerangka situs ditambah login admin (2a), kode pendaftaran authenticator (2b), dan login dengan kode authenticator 6 angka (2c) yang sudah diuji pemilik dengan Supabase asli. Berikut status tiap fitur.
+Versi ini berisi kerangka situs ditambah login admin (2a), kode pendaftaran authenticator (2b), dan login dengan kode authenticator 6 angka (2c) yang sudah diuji pemilik dengan Supabase asli. Panel kelola data mobil (3a) sudah ada di kode tetapi belum diuji pemilik dengan Supabase asli. Berikut status tiap fitur.
 
 Sudah ada:
 
@@ -231,7 +232,8 @@ Belum ada:
 - Penolakan server saat menghapus faktor aktif terakhir belum diuji (saat ini dicegah di klien).
 - Penolakan tulis di sesi aal1 oleh RLS belum diuji.
 - Tulis berhasil di sesi aal2 belum diuji.
-- Unggah dan pengelolaan foto.
+- Pengelolaan data mobil (3a) sudah ada di kode, tetapi belum diuji pemilik dengan Supabase asli; tiga blok uji Console (AAL2, AAL1, BERSIHKAN) sudah disiapkan untuk pemilik.
+- Unggah dan pengelolaan foto (3b) belum dikerjakan.
 - Halaman detail dan pratinjau `/mobil/:id`.
 - Hosting produksi dengan domain sendiri.
 

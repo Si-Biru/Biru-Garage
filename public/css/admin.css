@@ -268,6 +268,254 @@
   background: var(--putih);
 }
 
+/* Panel admin (tugas 3a): lebar penuh hanya saat body.mode-panel. */
+body.mode-panel .masuk {
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--bg);
+}
+
+body.mode-panel .masuk-gelap { display: none; }
+
+body.mode-panel .masuk-isi {
+  width: 100%;
+  max-width: 1180px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 32px 24px 48px;
+  justify-content: flex-start;
+}
+
+#panel { min-width: 0; }
+
+/* Stok mobil: ringkasan chip, pencarian, dan grid kartu. */
+#stok,
+#form-mobil {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ringkasan-stok {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.ringkasan-stok span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--garis);
+  border-radius: 99px;
+  background: var(--putih);
+  color: var(--teks-lembut);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.ringkasan-stok strong {
+  font-family: var(--judul);
+  font-stretch: 122%;
+  font-weight: 850;
+  font-size: 15px;
+  color: var(--biru);
+}
+
+#keterangan-stok:empty { display: none; }
+
+#tombol-tambah-mobil {
+  width: auto;
+  min-width: 180px;
+}
+
+#daftar-mobil {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mobil-baris {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--garis);
+  border-radius: 16px;
+  background: var(--putih);
+}
+
+.mobil-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mobil-nama {
+  display: block;
+  min-width: 0;
+  font-family: var(--judul);
+  font-stretch: 122%;
+  font-weight: 850;
+  font-size: 18px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.mobil-ringkas,
+.mobil-tanda {
+  min-width: 0;
+  margin: 0;
+  color: var(--teks-lembut);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.mobil-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+#daftar-mobil .mobil-aksi button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--input-garis);
+  border-radius: 12px;
+  background: var(--putih);
+  color: var(--tinta);
+  font: 700 14px/1.2 var(--isi);
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+#daftar-mobil .mobil-aksi button[disabled] {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+#daftar-mobil .mobil-aksi button.mobil-hapus {
+  border-color: var(--galat-teks);
+  color: var(--galat-teks);
+}
+
+#kosong-stok {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--garis);
+  border-radius: 12px;
+  background: var(--putih);
+}
+
+/* Form tambah/ubah mobil. */
+#form-mobil {
+  padding: 20px;
+  border: 1px solid var(--garis);
+  border-radius: 20px;
+  background: var(--putih);
+}
+
+#judul-form {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#form-mobil-isi {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  min-width: 0;
+}
+
+#form-mobil-isi label {
+  display: block;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#form-mobil-isi > label:last-of-type,
+#form-mobil-isi > p {
+  grid-column: 1 / -1;
+}
+
+#form-mobil-isi select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 50px;
+  margin-top: 6px;
+  border: 1px solid var(--input-garis);
+  border-radius: 12px;
+  padding: 0 14px;
+  font: 16px var(--isi);
+  color: var(--tinta);
+  background: var(--putih);
+}
+
+#form-mobil-isi textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 120px;
+  margin-top: 6px;
+  border: 1px solid var(--input-garis);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font: 16px/1.5 var(--isi);
+  color: var(--tinta);
+  background: var(--putih);
+  resize: vertical;
+}
+
+#form-mobil-isi input {
+  max-width: 100%;
+  min-width: 0;
+}
+
+#form-mobil-isi > p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+#simpan-mobil {
+  width: auto;
+  flex: 1 1 180px;
+}
+
+#hapus-mobil {
+  border-color: var(--galat-teks);
+  color: var(--galat-teks);
+}
+
+#hapus-mobil:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
 @media (max-width: 900px) {
   .masuk { grid-template-columns: 1fr; }
   .masuk-gelap { height: 250px; padding: 24px; }
@@ -276,5 +524,25 @@
   .masuk-isi {
     padding: 28px 24px;
     justify-content: flex-start;
+  }
+
+  body.mode-panel .masuk-gelap { display: none; }
+  body.mode-panel .masuk { grid-template-columns: minmax(0, 1fr); }
+  body.mode-panel .masuk-isi { padding: 20px 16px 32px; }
+}
+
+@media (max-width: 700px) {
+  #form-mobil-isi { grid-template-columns: 1fr; }
+  #form-mobil { padding: 16px; }
+  .mobil-baris { padding: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -103,9 +103,64 @@
       <section id="panel" hidden>
         <h1 tabindex="-1">Halo, admin</h1>
         <p>Anda masuk sebagai <span id="email-panel"></span>.</p>
-        <div class="kartu">
-          <h2>Stok mobil</h2>
-          <p>Pengelolaan stok akan tersedia di tugas berikutnya.</p>
+        <div id="stok">
+          <h2 id="judul-stok" tabindex="-1">Stok mobil</h2>
+          <p id="ringkasan-stok" class="ringkasan-stok">
+            <span>Tersedia <strong id="jumlah-tersedia">0</strong></span>
+            <span>Terjual <strong id="jumlah-terjual">0</strong></span>
+            <span>Pajak mati <strong id="jumlah-pajak-mati">0</strong></span>
+          </p>
+          <label>Cari mobil<input id="cari-stok" type="search" placeholder="Nama atau merek" autocomplete="off"></label>
+          <p id="keterangan-stok" class="kecil" role="status" aria-live="polite"></p>
+          <p><button type="button" id="tombol-tambah-mobil" class="tombol tombol-aksi">Tambah mobil</button></p>
+          <ul id="daftar-mobil" class="daftar-mobil"></ul>
+          <p id="kosong-stok" class="kecil" hidden>Belum ada mobil. Tekan “Tambah mobil” untuk mengisi stok pertama.</p>
+        </div>
+
+        <div id="form-mobil" hidden>
+          <p><button type="button" id="kembali-stok">Kembali ke stok</button></p>
+          <h2 id="judul-form" tabindex="-1">Tambah mobil</h2>
+          <form id="form-mobil-isi" novalidate>
+            <label>Nama mobil<input name="nama" type="text" maxlength="120" required autocomplete="off"></label>
+            <label>Merek<input name="merek" type="text" maxlength="40" required autocomplete="off"></label>
+            <label>Tahun<input name="tahun" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off"></label>
+            <label>Harga (Rp) — ketik angka tanpa titik<input name="harga" type="text" inputmode="numeric" required autocomplete="off"></label>
+            <label>Kilometer<input name="km" type="text" inputmode="numeric" value="0" required autocomplete="off"></label>
+            <label>Warna<input name="warna" type="text" autocomplete="off"></label>
+            <label>Transmisi
+              <select name="transmisi" required>
+                <option value="">Pilih transmisi</option>
+                <option value="Manual">Manual</option>
+                <option value="Otomatis">Otomatis</option>
+              </select>
+            </label>
+            <label>Bahan bakar
+              <select name="bbm">
+                <option value="Bensin" selected>Bensin</option>
+                <option value="Diesel">Diesel</option>
+              </select>
+            </label>
+            <label>Status pajak
+              <select name="pajak_aktif">
+                <option value="" selected>Belum diisi</option>
+                <option value="true">Aktif</option>
+                <option value="false">Tidak aktif</option>
+              </select>
+            </label>
+            <label>Status jual
+              <select name="terjual">
+                <option value="false" selected>Tersedia</option>
+                <option value="true">Terjual</option>
+              </select>
+            </label>
+            <label>Catatan unit (tampil di halaman publik)<textarea name="catatan" rows="4"></textarea></label>
+            <p class="kecil">Jangan tulis informasi internal seperti harga beli, data pemilik lama, atau kontak. Teks ini dibaca publik di halaman detail.</p>
+            <p>
+              <button type="submit" id="simpan-mobil" class="tombol tombol-aksi">Simpan</button>
+              <button type="button" id="batal-form">Batal</button>
+              <button type="button" id="hapus-mobil" hidden>Hapus mobil</button>
+            </p>
+          </form>
         </div>
         <div class="kartu">
           <h2>Authenticator</h2>
@@ -126,6 +181,7 @@
   <script src="/js/dasar.js"></script>
   <script src="/js/mfa.js"></script>
   <script src="/js/aal2.js"></script>
+  <script src="/js/stok.js"></script>
   <script src="/js/admin.js"></script>
 </body>
 </html>

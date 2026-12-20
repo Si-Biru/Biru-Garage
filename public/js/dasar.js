@@ -137,6 +137,79 @@
     return "Gagal memproses authenticator. Coba lagi. Bila tetap gagal, hubungi pemilik akun.";
   }
 
+  /* Pencocokan teks tanpa membedakan huruf besar/kecil. */
+  function memuat(teks, potongan) {
+    return teks.toLowerCase().indexOf(potongan.toLowerCase()) !== -1;
+  }
+
+  /* Satu-satunya tempat galat database (PostgREST dan Storage) diklasifikasikan,
+     supaya pesanGalatDb dan galatSesiDb tidak pernah berbeda pendapat.
+     Mengembalikan { sesi: boolean, pesan: string }. Pesan mentah tidak pernah dipakai.
+     konteks: "daftar", "simpan", "hapus", "terjual", "foto", atau kosong. */
+  function klasifikasiGalatDb(error, konteks) {
+    const status = statusDari(error);
+    const kode = teksDari(error, "code");
+    const nama = teksDari(error, "name");
+    const pesan = teksDari(error, "message");
+
+    if (status === 0 || nama === "AuthRetryableFetchError" || pesan.indexOf("Failed to fetch") !== -1 || pesan.indexOf("NetworkError") !== -1) {
+      return { sesi: false, pesan: "Tidak bisa menghubungi server. Periksa koneksi, lalu coba lagi." };
+    }
+    if (status === 429 || kode === "over_request_rate_limit") {
+      return { sesi: false, pesan: "Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi." };
+    }
+    if (status === 401 || kode === "PGRST301" || kode === "session_not_found" || nama === "AuthSessionMissingError" || pesan.indexOf("JWT expired") !== -1) {
+      return { sesi: true, pesan: "Sesi berakhir. Masuk lagi." };
+    }
+    if (kode === "insufficient_aal") {
+      return { sesi: true, pesan: "Sesi tidak lagi memenuhi syarat dua langkah atau peran admin. Masuk lagi dengan kata sandi dan kode 6 angka." };
+    }
+    if (konteks === "foto" && (status === 413 || ((status === 400 || status === 403) && (memuat(pesan, "exceeded the maximum allowed size") || memuat(pesan, "payload too large"))))) {
+      return { sesi: false, pesan: "Foto lebih dari 2 MB setelah diproses. Pilih foto lain." };
+    }
+    if (konteks === "foto" && (status === 415 || /invalid mime type/i.test(pesan) || (/mime type/i.test(pesan) && memuat(pesan, "not supported")))) {
+      return { sesi: false, pesan: "Format foto tidak didukung. Gunakan JPG atau PNG." };
+    }
+    if (konteks === "foto" && (status === 409 || memuat(pesan, "already exists"))) {
+      return { sesi: false, pesan: "Gagal mengunggah foto karena nama bentrok. Simpan lagi untuk mencoba ulang." };
+    }
+    if (kode === "42501" || status === 403) {
+      return { sesi: true, pesan: "Sesi tidak lagi memenuhi syarat dua langkah atau peran admin. Masuk lagi dengan kata sandi dan kode 6 angka." };
+    }
+    if (kode === "23514") {
+      return { sesi: false, pesan: "Data belum memenuhi aturan. Periksa kembali isian, lalu coba lagi." };
+    }
+    if (kode === "23502") {
+      return { sesi: false, pesan: "Ada isian wajib yang kosong. Lengkapi lalu coba lagi." };
+    }
+    if (kode === "23505") {
+      return { sesi: false, pesan: "Data bentrok dengan data yang sudah ada. Muat ulang lalu coba lagi." };
+    }
+    if (status !== null && status >= 500 && status <= 599) {
+      return { sesi: false, pesan: "Server sedang bermasalah. Coba lagi beberapa saat." };
+    }
+    if (konteks === "simpan" || konteks === "hapus" || konteks === "terjual") {
+      return { sesi: false, pesan: "Gagal menyimpan perubahan. Coba lagi. Bila tetap gagal, hubungi pemilik akun." };
+    }
+    if (konteks === "daftar") {
+      return { sesi: false, pesan: "Gagal memuat daftar stok. Muat ulang halaman, lalu coba lagi." };
+    }
+    if (konteks === "foto") {
+      return { sesi: false, pesan: "Gagal memproses foto. Coba lagi." };
+    }
+    return { sesi: false, pesan: "Terjadi kesalahan. Coba lagi." };
+  }
+
+  /* Pesan galat database siap tampil. Pesan mentah tidak pernah dipakai. */
+  function pesanGalatDb(error, konteks) {
+    return klasifikasiGalatDb(error, konteks).pesan;
+  }
+
+  /* True bila galat berarti sesi/peran tidak lagi sah sehingga pengguna harus masuk lagi. */
+  function galatSesiDb(error) {
+    return klasifikasiGalatDb(error).sesi;
+  }
+
   window.Dasar = {
     configSah: configSah,
     buatKlien: buatKlien,
@@ -148,6 +221,8 @@
     bersihkanPesan: bersihkanPesan,
     fokusKe: fokusKe,
     pesanGalatAuth: pesanGalatAuth,
-    pesanGalatMfa: pesanGalatMfa
+    pesanGalatMfa: pesanGalatMfa,
+    pesanGalatDb: pesanGalatDb,
+    galatSesiDb: galatSesiDb
   };
 })();

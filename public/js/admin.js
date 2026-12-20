@@ -65,6 +65,8 @@
       const bagian = layar[id];
       if (bagian) bagian.hidden = id !== idSection;
     }
+    if (idSection !== "panel" && window.Stok && typeof window.Stok.bersihkan === "function") window.Stok.bersihkan();
+    document.body.classList.toggle("mode-panel", idSection === "panel");
     if (bersihkan !== false) D.bersihkanPesan();
     // Tantangan kode/pemilih menyimpan faktor terpilih dan isian di dalam Aal2.
     if (idSection !== "kode" && idSection !== "pemilih") bersihkanAal2();
@@ -123,6 +125,30 @@
     } catch (galat) {
       return { galat: galat || new Error("level gagal"), data: null };
     }
+  }
+
+  async function pastikanAal2() {
+    const { galat, data } = await bacaLevel();
+    if (galat) {
+      if (sesiHabis(galat)) {
+        sesiTurun("Sesi berakhir. Masuk lagi.");
+        return false;
+      }
+      D.pesanGalat(PESAN_PERIKSA_GAGAL);
+      return false;
+    }
+    const level = data && typeof data.currentLevel === "string" ? data.currentLevel : "";
+    if (level === "") {
+      D.pesanGalat(PESAN_PERIKSA_GAGAL);
+      return false;
+    }
+    if (level === "aal2") {
+      levelAktif = "aal2";
+      return true;
+    }
+    levelAktif = null;
+    sesiTurun("Sesi tidak lagi memenuhi syarat dua langkah atau peran admin. Masuk lagi dengan kata sandi dan kode 6 angka.");
+    return false;
   }
 
   async function putuskan(sesi) {
@@ -252,6 +278,7 @@
     bersihkanRahasiaMfa();
     tampil("panel");
     if (window.Mfa && typeof window.Mfa.muatFaktor === "function") window.Mfa.muatFaktor();
+    if (window.Stok && typeof window.Stok.muat === "function") window.Stok.muat();
   }
 
   /* Dipanggil setelah verifikasi/penghapusan: panel hanya terbuka bila level aal2. */
@@ -399,6 +426,14 @@
         sesiTurun: sesiTurun,
         butuhPendaftaran: butuhPendaftaran,
         setelahVerifikasi: setelahVerifikasi
+      });
+    }
+    if (window.Stok && typeof window.Stok.pasang === "function") {
+      window.Stok.pasang({
+        db: db,
+        tampil: tampil,
+        sesiTurun: sesiTurun,
+        pastikanAal2: pastikanAal2
       });
     }
 
