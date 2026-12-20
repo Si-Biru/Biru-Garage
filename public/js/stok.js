@@ -1,10 +1,12 @@
-/* Stok mobil admin: daftar stok, form tambah/ubah, tandai terjual, dan hapus
-   (tugas 3a, langkah 4). Foto diisi pada langkah berikutnya.
+/* Stok mobil admin: daftar stok, form tambah/ubah, tandai terjual, hapus,
+   dan kelola foto mobil (tugas 3a + 3b): pilih/periksa/perkecil, unggah
+   berurutan, urutkan, hapus. Logika foto ada di foto.js (window.FotoMobil).
    Semua teks dari server ditulis lewat textContent; tidak ada HTML mentah. */
 (function () {
   "use strict";
 
   const D = window.Dasar;
+  const F = window.FotoMobil || null;
   if (!D) return;
 
   let db = null;
@@ -16,9 +18,13 @@
   let terpasang = false;
   let idAktif = null;
   let sibuk = false;
+  let memprosesFoto = false;
+  let fotoForm = [];
+  let fotoDibuang = [];
 
   const KOLOM = "id,nama,merek,tahun,harga,km,transmisi,bbm,warna,pajak_aktif,catatan,foto,terjual,dibuat";
   const PESAN_SIBUK = "Masih ada proses lain. Tunggu sebentar, lalu coba lagi.";
+  const PESAN_BERSIH_GAGAL = "Sebagian foto yang baru diunggah gagal dibersihkan dari penyimpanan. Hapus objeknya manual lewat Supabase > Storage > bucket foto.";
 
   function kelompokRibuan(teks) {
     return teks.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -254,12 +260,13 @@
 
   function kembaliKeStok() {
     idAktif = null;
+    resetFoto();
     tampilkanStok();
     fokusJudulStok();
   }
 
   function bukaTambah() {
-    if (sibuk) {
+    if (terkunciForm()) {
       D.pesanGalat(PESAN_SIBUK);
       return;
     }
@@ -267,6 +274,8 @@
     idAktif = null;
     const form = D.el("form-mobil-isi");
     if (form && typeof form.reset === "function") form.reset();
+    resetFoto();
+    aturSibukForm(sibuk);
     const judul = D.el("judul-form");
     if (judul) judul.textContent = "Tambah mobil";
     const hapus = D.el("hapus-mobil");
@@ -276,7 +285,7 @@
   }
 
   function bukaUbah(baris) {
-    if (sibuk) {
+    if (terkunciForm()) {
       D.pesanGalat(PESAN_SIBUK);
       return;
     }
@@ -293,6 +302,8 @@
     isiKontrol("pajak_aktif", baris.pajak_aktif === true ? "true" : baris.pajak_aktif === false ? "false" : "");
     isiKontrol("terjual", baris.terjual === true ? "true" : "false");
     isiKontrol("catatan", teksAtauKosong(baris.catatan));
+    isiFotoLama(baris.foto);
+    aturSibukForm(sibuk);
     const judul = D.el("judul-form");
     if (judul) judul.textContent = "Ubah " + namaMobil(baris);
     const hapus = D.el("hapus-mobil");
@@ -307,6 +318,290 @@
       if (m && String(m.id) === kunci) return m;
     }
     return null;
+  }
+
+  /* ---------- Foto mobil (tugas 3b) ---------- */
+
+  function fotoTersedia() {
+    return Boolean(F && D.el("input-foto") && D.el("daftar-foto"));
+  }
+
+  function pathFotoSah(path) {
+    return Boolean(F && typeof F.pathSah === "function" && F.pathSah(path));
+  }
+
+  function terkunciForm() {
+    return sibuk || memprosesFoto;
+  }
+
+  function aturStatusFoto(teks) {
+    const kotak = D.el("foto-status");
+    if (!kotak) return;
+    kotak.textContent = teks;
+    kotak.hidden = teks === "";
+  }
+
+  function buangUrlFoto(entri) {
+    if (!entri || entri.sumber !== "baru" || !entri.url) return;
+    try {
+      URL.revokeObjectURL(entri.url);
+    } catch (galat) {
+      // Best-effort.
+    }
+    entri.url = "";
+  }
+
+  function lepasSemuaUrlFoto() {
+    for (const entri of fotoForm) buangUrlFoto(entri);
+  }
+
+  function resetFoto() {
+    lepasSemuaUrlFoto();
+    fotoForm = [];
+    fotoDibuang = [];
+    const input = D.el("input-foto");
+    if (input) input.value = "";
+    renderFoto();
+    aturStatusFoto("");
+  }
+
+  function isiFotoLama(foto) {
+    lepasSemuaUrlFoto();
+    fotoForm = [];
+    fotoDibuang = [];
+    if (Array.isArray(foto)) {
+      for (const path of foto) {
+        if (typeof path !== "string" || path === "") continue;
+        if (pathFotoSah(path)) fotoForm.push({ sumber: "lama", path: path });
+        else fotoForm.push({ sumber: "lama", tidakSah: true });
+      }
+    }
+    renderFoto();
+    aturStatusFoto("");
+  }
+
+  function perbaruiTombolFoto() {
+    const daftar = D.el("daftar-foto");
+    if (!daftar) return;
+    const kunci = terkunciForm();
+    const input = D.el("input-foto");
+    if (input) input.disabled = kunci;
+    const tombol = daftar.querySelectorAll("button[data-aksi-foto]");
+    for (const t of tombol) {
+      const aksi = t.getAttribute("data-aksi-foto");
+      const i = Number(t.getAttribute("data-indeks"));
+      let mati = kunci;
+      if (!mati && aksi === "majukan") mati = !(i > 0);
+      if (!mati && aksi === "mundurkan") mati = !(i >= 0 && i < fotoForm.length - 1);
+      t.disabled = mati;
+    }
+  }
+
+  function buatTombolFoto(aksi, teks, label, i) {
+    const tombol = document.createElement("button");
+    tombol.type = "button";
+    tombol.className = "foto-" + aksi;
+    tombol.textContent = teks;
+    tombol.setAttribute("data-aksi-foto", aksi);
+    tombol.setAttribute("data-indeks", String(i));
+    tombol.setAttribute("aria-label", label);
+    return tombol;
+  }
+
+  function renderFoto() {
+    const daftar = D.el("daftar-foto");
+    const kosong = D.el("foto-kosong");
+    if (kosong) kosong.hidden = fotoForm.length > 0;
+    if (!daftar) return;
+    daftar.textContent = "";
+    if (fotoForm.length === 0) return;
+    const potongan = document.createDocumentFragment();
+    for (let i = 0; i < fotoForm.length; i++) {
+      const entri = fotoForm[i];
+      const li = document.createElement("li");
+      li.className = "foto-kartu";
+      const urlLama = entri.sumber === "lama" && !entri.tidakSah ? (F ? F.urlPublik(db, entri.path) : "") : "";
+      if (entri.sumber === "lama" && !urlLama) {
+        const pengganti = document.createElement("span");
+        pengganti.className = "foto-placeholder";
+        pengganti.setAttribute("role", "img");
+        pengganti.setAttribute("aria-label", "Foto " + (i + 1) + " tidak tersedia");
+        pengganti.textContent = "Foto tidak tersedia";
+        li.appendChild(pengganti);
+      } else {
+        const img = document.createElement("img");
+        img.alt = "Foto " + (i + 1) + (i === 0 ? " (sampul)" : "");
+        img.src = entri.sumber === "lama" ? urlLama : entri.url;
+        li.appendChild(img);
+      }
+      const label = document.createElement("span");
+      label.className = "foto-label";
+      label.textContent = i === 0 ? "Sampul \u00b7 Foto 1" : "Foto " + (i + 1);
+      li.appendChild(label);
+      const aksi = document.createElement("div");
+      aksi.className = "foto-aksi";
+      aksi.appendChild(buatTombolFoto("majukan", "\u2039", "Majukan foto " + (i + 1), i));
+      aksi.appendChild(buatTombolFoto("mundurkan", "\u203A", "Mundurkan foto " + (i + 1), i));
+      aksi.appendChild(buatTombolFoto("hapus", "Hapus", "Hapus foto " + (i + 1), i));
+      li.appendChild(aksi);
+      potongan.appendChild(li);
+    }
+    daftar.appendChild(potongan);
+    perbaruiTombolFoto();
+  }
+
+  function fokusFoto(indeks) {
+    const daftar = D.el("daftar-foto");
+    if (daftar && indeks >= 0) {
+      const kandidat = daftar.querySelectorAll('button[data-indeks="' + indeks + '"]');
+      for (const t of kandidat) {
+        if (terlihat(t) && !t.disabled) {
+          fokusKontrol(t);
+          return;
+        }
+      }
+    }
+    const judul = D.el("judul-form");
+    if (terlihat(judul)) fokusKontrol(judul);
+  }
+
+  function klikFoto(kejadian) {
+    const target = kejadian.target;
+    if (!target || typeof target.closest !== "function") return;
+    const tombol = target.closest("button[data-aksi-foto]");
+    if (!tombol) return;
+    const daftar = D.el("daftar-foto");
+    if (daftar && !daftar.contains(tombol)) return;
+    if (terkunciForm()) {
+      D.pesanGalat(PESAN_SIBUK);
+      return;
+    }
+    const i = Number(tombol.getAttribute("data-indeks"));
+    if (!Number.isInteger(i) || i < 0 || i >= fotoForm.length) return;
+    const aksi = tombol.getAttribute("data-aksi-foto");
+    if (aksi === "majukan" && i > 0) {
+      const pindah = fotoForm[i];
+      fotoForm[i] = fotoForm[i - 1];
+      fotoForm[i - 1] = pindah;
+      renderFoto();
+      fokusFoto(i - 1);
+    } else if (aksi === "mundurkan" && i < fotoForm.length - 1) {
+      const pindah = fotoForm[i];
+      fotoForm[i] = fotoForm[i + 1];
+      fotoForm[i + 1] = pindah;
+      renderFoto();
+      fokusFoto(i + 1);
+    } else if (aksi === "hapus") {
+      const entri = fotoForm[i];
+      if (entri.sumber === "lama") {
+        if (!entri.tidakSah && fotoDibuang.indexOf(entri.path) === -1) fotoDibuang.push(entri.path);
+      } else {
+        buangUrlFoto(entri);
+      }
+      fotoForm.splice(i, 1);
+      renderFoto();
+      aturStatusFoto("");
+      const berikut = i < fotoForm.length ? i : fotoForm.length - 1;
+      if (berikut >= 0) fokusFoto(berikut);
+      else {
+        const input = D.el("input-foto");
+        if (input) fokusKontrol(input);
+      }
+    }
+  }
+
+  async function pilihFoto(kejadian) {
+    const input = kejadian && kejadian.target;
+    if (!input || !input.files) return;
+    const daftarBerkas = Array.from(input.files);
+    input.value = "";
+    if (daftarBerkas.length === 0) return;
+    if (!fotoTersedia()) {
+      D.pesanGalat("Fitur foto gagal dimuat. Muat ulang halaman.");
+      return;
+    }
+    if (terkunciForm()) {
+      D.pesanGalat(PESAN_SIBUK);
+      return;
+    }
+    if (fotoForm.length + daftarBerkas.length > F.BATAS_BERKAS) {
+      D.pesanGalat("Maksimal 30 foto per mobil. Hapus sebagian foto dulu.");
+      fokusKontrol(input);
+      return;
+    }
+
+    const nomor = generasi;
+    memprosesFoto = true;
+    D.bersihkanPesan();
+    aturSibukForm(true);
+    aturStatusFoto("Memeriksa foto\u2026");
+    const sementara = [];
+    let tahapLanjut = false;
+    try {
+      for (let i = 0; i < daftarBerkas.length; i++) {
+        aturStatusFoto("Memeriksa foto " + (i + 1) + " dari " + daftarBerkas.length + "\u2026");
+        const periksa = await F.periksaBerkas(daftarBerkas[i]);
+        if (!periksa.ok) {
+          const galat = new Error(periksa.pesan);
+          galat.pesanFoto = periksa.pesan;
+          throw galat;
+        }
+      }
+      for (let i = 0; i < daftarBerkas.length; i++) {
+        aturStatusFoto("Memproses foto " + (i + 1) + " dari " + daftarBerkas.length + "\u2026");
+        const blob = await F.kecilkanKeJpeg(daftarBerkas[i]);
+        if (blob && typeof blob.tahapKecil === "number" && blob.tahapKecil > 1) tahapLanjut = true;
+        if (nomor !== generasi) {
+          for (const entri of sementara) buangUrlFoto(entri);
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        sementara.push({ sumber: "baru", blob: blob, url: url });
+      }
+      if (nomor !== generasi) {
+        for (const entri of sementara) buangUrlFoto(entri);
+        return;
+      }
+      const tambahan = sementara.slice();
+      sementara.length = 0;
+      for (const entri of tambahan) fotoForm.push(entri);
+      renderFoto();
+      aturStatusFoto(daftarBerkas.length + " foto ditambahkan." +
+        (tahapLanjut ? " Sebagian foto diperkecil lebih dari satu tahap agar muat di bawah 2 MB." : "") +
+        " Atur urutan lalu tekan Simpan.");
+    } catch (galat) {
+      for (const entri of sementara) buangUrlFoto(entri);
+      if (nomor === generasi) {
+        aturStatusFoto("");
+        D.pesanGalat(galat && galat.pesanFoto ? galat.pesanFoto : "Gagal memproses foto. Coba lagi.");
+      }
+    } finally {
+      if (nomor === generasi) {
+        memprosesFoto = false;
+        aturSibukForm(sibuk);
+        const aktif = document.activeElement;
+        if ((!aktif || aktif === document.body || aktif === document.documentElement) && !input.disabled) {
+          fokusKontrol(input);
+        }
+      }
+    }
+  }
+
+  async function bersihkanObjekFoto(paths) {
+    const daftar = Array.isArray(paths) ? paths.filter(pathFotoSah) : [];
+    if (daftar.length === 0) return true;
+    if (!F) return false;
+    try {
+      const hasil = await F.hapusFoto(db, daftar);
+      return Boolean(hasil && !hasil.error);
+    } catch (galat) {
+      return false;
+    }
+  }
+
+  function gabungPesanBersih(pesan, gagalBersih) {
+    if (!gagalBersih) return pesan;
+    return pesan + " " + PESAN_BERSIH_GAGAL;
   }
 
   /* ---------- Validasi klien (server tetap penentu) ---------- */
@@ -411,6 +706,7 @@
       if (aktif) form.setAttribute("aria-busy", "true");
       else form.removeAttribute("aria-busy");
     }
+    perbaruiTombolFoto();
   }
 
   function aturSibukDaftar(aktif) {
@@ -423,14 +719,17 @@
   }
 
   /* Pesan galat tulis; pesan mentah tidak pernah dipakai. */
-  function tampilGalatTulis(galat, konteks) {
-    if (D.galatSesiDb(galat)) {
-      const pesan = D.pesanGalatDb(galat, konteks);
+  function tampilGalatTulis(galat, konteks, gagalBersih) {
+    let pesan = galat && typeof galat.pesanFoto === "string" && galat.pesanFoto !== ""
+      ? galat.pesanFoto
+      : D.pesanGalatDb(galat, konteks);
+    pesan = gabungPesanBersih(pesan, gagalBersih === true);
+    if (galat && D.galatSesiDb(galat)) {
       if (typeof sesiTurun === "function") sesiTurun(pesan);
       else D.pesanGalat(pesan);
       return;
     }
-    D.pesanGalat(D.pesanGalatDb(galat, konteks));
+    D.pesanGalat(pesan);
   }
 
   /* pastikanAal2 sudah menangani sesiTurun sendiri; hasil falsy = berhenti. */
@@ -443,11 +742,11 @@
     }
   }
 
-  async function dataHilang(nomor) {
+  async function dataHilang(nomor, gagalBersih) {
     const sah = await pastikanSah();
     if (!sah) return;
     if (nomor !== generasi) return;
-    D.pesanGalat("Perubahan tidak diterapkan. Periksa sesi, lalu muat ulang daftar.");
+    D.pesanGalat(gabungPesanBersih("Perubahan tidak diterapkan. Periksa sesi, lalu muat ulang daftar.", gagalBersih === true));
     const janji = muat();
     const nomorMuat = generasi;
     await janji;
@@ -502,6 +801,10 @@
   async function simpanMobil(kejadian) {
     if (kejadian && typeof kejadian.preventDefault === "function") kejadian.preventDefault();
     if (sibuk) return;
+    if (memprosesFoto) {
+      D.pesanGalat(PESAN_SIBUK);
+      return;
+    }
 
     const isian = bacaIsian();
     if (!isian.sah) {
@@ -513,6 +816,13 @@
     const ubah = idAktif !== null && idAktif !== undefined;
     const id = idAktif;
     const nomor = generasi;
+    const pakaiFoto = fotoTersedia();
+    const baru = pakaiFoto
+      ? fotoForm.filter(function (entri) { return entri.sumber === "baru"; })
+      : [];
+    const dibuang = pakaiFoto ? fotoDibuang.slice() : [];
+    const petaPath = new Map();
+    const terunggah = [];
     sibuk = true;
     aturSibukForm(true);
 
@@ -520,29 +830,112 @@
       const sah = await pastikanSah();
       if (!sah) return;
 
-      const hasil = await jalankanTulis(function () {
-        if (ubah) return db.from("mobil").update(isian.payload).eq("id", id).select("id");
-        return db.from("mobil").insert(isian.payload).select("id").single();
-      });
+      if (pakaiFoto) {
+        for (let i = 0; i < baru.length; i++) {
+          if (nomor !== generasi) {
+            await bersihkanObjekFoto(terunggah);
+            return;
+          }
+          aturStatusFoto("Mengunggah foto " + (i + 1) + " dari " + baru.length + "\u2026");
+          let nama;
+          try {
+            nama = F.namaBaru();
+          } catch (galatNama) {
+            const bersih = await bersihkanObjekFoto(terunggah);
+            if (nomor === generasi) {
+              aturStatusFoto("");
+              tampilGalatTulis(galatNama, "foto", !bersih);
+            }
+            return;
+          }
+          const unggah = await F.unggahFoto(db, baru[i].blob, nama);
+          if (!unggah || unggah.error) {
+            const bersih = await bersihkanObjekFoto(terunggah);
+            if (nomor === generasi) {
+              aturStatusFoto("");
+              tampilGalatTulis(unggah ? unggah.error : new Error("unggah gagal"), "foto", !bersih);
+            }
+            return;
+          }
+          terunggah.push(nama);
+          petaPath.set(baru[i], nama);
+        }
+        if (nomor !== generasi) {
+          await bersihkanObjekFoto(terunggah);
+          return;
+        }
+        aturStatusFoto("");
+      }
 
-      // Aksi lain yang lebih baru membuat hasil ini basi: jangan sentuh tampilan.
-      if (nomor !== generasi) return;
-
-      const galat = hasil ? hasil.error : null;
-      if (galat) {
-        tampilGalatTulis(galat, "simpan");
+      // Periksa ulang level sesi setelah unggahan sebelum menulis baris.
+      const sahSetelahUnggah = await pastikanSah();
+      if (!sahSetelahUnggah) {
+        const bersih = await bersihkanObjekFoto(terunggah);
+        if (nomor === generasi && !bersih) {
+          const kotakGalat = D.el("galat");
+          const pesanAda = kotakGalat && typeof kotakGalat.textContent === "string" && kotakGalat.textContent.trim() !== ""
+            ? kotakGalat.textContent.trim()
+            : "Perubahan tidak diterapkan. Periksa sesi, lalu muat ulang daftar.";
+          D.pesanGalat(gabungPesanBersih(pesanAda, true));
+        }
         return;
       }
 
+      const payload = Object.assign({}, isian.payload);
+      if (pakaiFoto) {
+        payload.foto = fotoForm
+          .filter(function (entri) { return !(entri.sumber === "lama" && entri.tidakSah); })
+          .map(function (entri) {
+            return entri.sumber === "lama" ? entri.path : petaPath.get(entri);
+          });
+      }
+
+      const hasil = await jalankanTulis(function () {
+        if (ubah) return db.from("mobil").update(payload).eq("id", id).select("id");
+        return db.from("mobil").insert(payload).select("id").single();
+      });
+
+      // Baris tidak jadi ditulis (galat atau 0 baris) walau tampilan sudah basi:
+      // objek baru tetap dibersihkan supaya tidak tertinggal tanpa pemilik.
+      const galat = hasil ? hasil.error : null;
       const data = hasil ? hasil.data : null;
-      if (!(ubah ? adaSatuBaris(data) : adaHasilInsert(data))) {
-        await dataHilang(nomor);
+      const berhasil = !galat && (ubah ? adaSatuBaris(data) : adaHasilInsert(data));
+
+      // Aksi lain yang lebih baru membuat hasil ini basi: jangan sentuh tampilan.
+      if (nomor !== generasi) {
+        if (berhasil) {
+          if (dibuang.length > 0) await bersihkanObjekFoto(dibuang);
+        } else {
+          await bersihkanObjekFoto(terunggah);
+        }
         return;
+      }
+
+      if (galat) {
+        const bersih = await bersihkanObjekFoto(terunggah);
+        aturStatusFoto("");
+        tampilGalatTulis(galat, "simpan", !bersih);
+        return;
+      }
+
+      if (!berhasil) {
+        const bersih = await bersihkanObjekFoto(terunggah);
+        aturStatusFoto("");
+        await dataHilang(nomor, !bersih);
+        return;
+      }
+
+      let gagalBersih = false;
+      if (dibuang.length > 0) {
+        gagalBersih = !(await bersihkanObjekFoto(dibuang));
       }
 
       idAktif = null;
+      resetFoto();
       tampilkanStok();
-      D.pesanStatus("Mobil disimpan.");
+      D.pesanStatus(gagalBersih
+        ? "Mobil disimpan. Sebagian foto lama gagal dihapus dari penyimpanan."
+        : "Mobil disimpan.");
       const janji = muat();
       const nomorMuat = generasi;
       await janji;
@@ -604,6 +997,10 @@
 
   async function hapusMobil(id, dariForm) {
     if (sibuk) return;
+    const baris = cariBaris(id);
+    const paths = baris && Array.isArray(baris.foto)
+      ? baris.foto.filter(pathFotoSah)
+      : [];
     const nomor = generasi;
     sibuk = true;
     if (dariForm) aturSibukForm(true);
@@ -631,9 +1028,20 @@
         return;
       }
 
-      if (dariForm) tampilkanStok();
+      // Foto hanya dihapus setelah baris benar-benar terhapus; kegagalan storage tidak membatalkan hapus baris.
+      let gagalBersih = false;
+      if (paths.length > 0) {
+        gagalBersih = !(await bersihkanObjekFoto(paths));
+      }
+
+      if (dariForm) {
+        resetFoto();
+        tampilkanStok();
+      }
       idAktif = null;
-      D.pesanStatus("Mobil dihapus.");
+      D.pesanStatus(gagalBersih
+        ? "Mobil dihapus. Sebagian foto gagal dihapus dari penyimpanan."
+        : "Mobil dihapus.");
       const janji = muat();
       const nomorMuat = generasi;
       await janji;
@@ -647,7 +1055,7 @@
 
   function hapusDariBaris(baris) {
     if (!baris) return;
-    if (sibuk) {
+    if (terkunciForm()) {
       D.pesanGalat(PESAN_SIBUK);
       return;
     }
@@ -656,7 +1064,7 @@
   }
 
   function hapusDariForm() {
-    if (sibuk) {
+    if (terkunciForm()) {
       D.pesanGalat(PESAN_SIBUK);
       return;
     }
@@ -712,7 +1120,7 @@
     const kembali = D.el("kembali-stok");
     if (kembali) {
       kembali.addEventListener("click", function () {
-        if (sibuk) {
+        if (terkunciForm()) {
           D.pesanGalat(PESAN_SIBUK);
           return;
         }
@@ -724,7 +1132,7 @@
     const batal = D.el("batal-form");
     if (batal) {
       batal.addEventListener("click", function () {
-        if (sibuk) {
+        if (terkunciForm()) {
           D.pesanGalat(PESAN_SIBUK);
           return;
         }
@@ -741,6 +1149,12 @@
 
     const daftar = D.el("daftar-mobil");
     if (daftar) daftar.addEventListener("click", klikDaftar);
+
+    const inputFoto = D.el("input-foto");
+    if (inputFoto) inputFoto.addEventListener("change", pilihFoto);
+    const daftarFoto = D.el("daftar-foto");
+    if (daftarFoto) daftarFoto.addEventListener("click", klikFoto);
+    renderFoto();
   }
 
   async function muat() {
@@ -785,10 +1199,17 @@
     render();
   }
 
+  function bersihkanFotoForm() {
+    memprosesFoto = false;
+    resetFoto();
+    aturSibukForm(sibuk);
+  }
+
   function bersihkan() {
     generasi++;
     mobil = [];
     idAktif = null;
+    bersihkanFotoForm();
 
     // Keluar panel selalu kembali ke daftar; form yang tertinggal tidak dibuka lagi.
     const formMobil = D.el("form-mobil");

@@ -516,6 +516,112 @@ body.mode-panel .masuk-isi {
   cursor: not-allowed;
 }
 
+/* Foto mobil (tugas 3b): blok unggah, pratinjau, urutan, dan hapus. */
+.blok-foto {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--garis);
+}
+
+.blok-foto p {
+  margin: 0;
+}
+
+.blok-foto input[type="file"] {
+  height: auto;
+  padding: 10px 12px;
+}
+
+.blok-foto input[type="file"]:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+#foto-kosong {
+  margin: 0;
+}
+
+.daftar-foto {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daftar-foto:empty {
+  display: none;
+}
+
+.foto-kartu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--garis);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.foto-kartu img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  height: auto;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--putih);
+}
+
+.foto-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--garis);
+  color: var(--teks-lembut);
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.foto-label {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.foto-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+#daftar-foto .foto-aksi button {
+  flex: 1 1 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font: 700 14px/1.2 var(--isi);
+}
+
+#daftar-foto .foto-aksi button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
 @media (max-width: 900px) {
   .masuk { grid-template-columns: 1fr; }
   .masuk-gelap { height: 250px; padding: 24px; }

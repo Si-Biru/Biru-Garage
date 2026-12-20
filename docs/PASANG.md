@@ -210,14 +210,15 @@ Kalau perubahan tidak langsung terlihat, tunggu satu menit lalu muat ulang paksa
 | Authenticator hilang | Halaman admin belum menyediakan pemulihan authenticator. Gunakan authenticator lain yang masih terdaftar; bila tidak ada yang tersisa, akun perlu ditangani di luar halaman ini. |
 | Menghapus authenticator aktif terakhir | Halaman admin tidak menyediakan tombol hapus bila hanya tersisa satu faktor aktif; ada catatan di layar. Ini aturan klien. Penolakan server untuk penghapusan faktor aktif terakhir belum diuji. |
 | Muncul "Perubahan tidak diterapkan. Periksa sesi, lalu muat ulang daftar." | Baris yang diubah/dihapus sudah tidak ada atau ditolak RLS. Daftar dimuat ulang; pastikan sesi masih aal2 (keluar lalu masuk lagi dengan kode 6 angka) lalu coba lagi. Pesan ini sengaja netral karena halaman tidak bisa membedakan baris hilang dari penolakan RLS. |
-| Unggah foto ditolak | Foto bukan JPEG, atau ukurannya lebih dari 2 MB. Kecilkan dan ubah ke JPEG dulu. (Fitur unggah foto baru ada di tugas 3b.) |
+| Unggah foto ditolak | Panel admin (3b) menerima JPG/PNG sampai 40 MB dan 8000 px; foto otomatis diperkecil ke JPEG maksimal 1200 px dan ≤ 2 MB sebelum diunggah. "Hanya foto JPG atau PNG yang didukung." berarti isi berkas bukan JPG/PNG asli (mis. ZIP atau berkas teks yang hanya bernama `.jpg`). "Foto masih lebih dari 2 MB setelah diperkecil." berarti hasil olahan masih terlalu besar; pilih foto lain atau perkecil dulu. "Dimensi foto melebihi 8000 px..." berarti foto terlalu besar; perkecil dulu. ZIP belum didukung. |
+| Foto lama gagal dihapus dari penyimpanan | Baris mobil sudah tersimpan atau terhapus, tetapi sebagian objek foto tertinggal di bucket. Buka **Storage** > bucket `foto`, hapus objek yatim itu. Jangan menghapus objek yang masih dipakai mobil lain; path yang dipakai tercatat di kolom `foto` tabel `mobil`. |
 | Perubahan `config.js` tidak terlihat | Cache browser. File ini disetel `max-age=0, must-revalidate` (selalu meminta versi terbaru) di `netlify.toml`, jadi perubahan biasanya langsung terlihat tanpa perlu hapus cache. Kalau masih terlihat versi lama, muat ulang paksa dengan `Ctrl+F5`. |
 | Daftar mobil tidak muncul, halaman kosong | `SUPABASE_URL` atau `SUPABASE_KEY` salah, atau tabel `mobil` masih kosong. Periksa bab 6, lalu isi satu data percobaan. |
 | Halaman tampil tanpa gambar atau gaya | Folder publikasi salah. Pastikan deploy dari `public/` seperti diatur `netlify.toml`. |
 
 ## 11. Status fitur versi ini
 
-Versi ini berisi kerangka situs ditambah login admin (2a), kode pendaftaran authenticator (2b), dan login dengan kode authenticator 6 angka (2c) yang sudah diuji pemilik dengan Supabase asli. Panel kelola data mobil (3a) sudah digabung ke main (commit 5909107) dan diuji pemilik dengan Supabase asli pada 2026-12-20. Berikut status tiap fitur.
+Versi ini berisi kerangka situs ditambah login admin (2a), kode pendaftaran authenticator (2b), dan login dengan kode authenticator 6 angka (2c) yang sudah diuji pemilik dengan Supabase asli. Panel kelola data mobil (3a) sudah digabung ke main (commit 5909107) dan diuji pemilik dengan Supabase asli pada 2026-12-20. Panel kelola foto mobil (3b) sudah selesai di kode pada cabang `tugas-3b` dan lulus uji tiruan, tetapi **belum diuji pemilik dengan Supabase asli**; lihat `docs/UJI-3B.md`. Berikut status tiap fitur.
 
 Sudah ada:
 
@@ -226,13 +227,14 @@ Sudah ada:
 - Login dengan kode authenticator 6 angka (2c): sudah diuji pemilik dengan Supabase asli — hapus faktor berhasil lalu keluar otomatis ke form login (teramati); login ulang meminta kode 6 angka dan panel tampil setelah kode benar; pada faktor aktif terakhir tombol hapus tidak tersedia dan ada catatan di layar (aturan klien); tambah perangkat di sesi aal2 berhasil; Ctrl+R di panel membuat panel tetap terbuka (level sesi bertahan); kode salah saat pendaftaran menampilkan pesan umum dan kode benar berhasil; kode salah di tantangan login tidak membuka panel dan menampilkan pesan umum, lalu kode benar membuka panel.
 - Pengelolaan data mobil (3a): diuji pemilik dengan Supabase asli 2026-12-20 pada main (commit 5909107) — tambah, ubah, tandai terjual, dan hapus lewat antarmuka berhasil; harga bertitik ditolak; nama berisi HTML tampil sebagai teks apa adanya; insert aal2 berhasil (201, 1 baris); update aal2 berhasil (200, 1 baris); insert aal1 ditolak 403 kode 42501; update/hapus aal1 status 200 dengan 0 baris dan data tidak berubah (dicek lewat SQL); baris uji `UJI-` dibersihkan (2 baris dihapus, sisa 0).
 - Aturan RLS tulis mensyaratkan sesi aal2 pada tabel `mobil` dan bucket `foto`: `supabase/03-aal2.sql` sudah dijalankan pemilik pada 2026-12-18 dan diverifikasi lewat `pg_policies` (policy "admin kelola" dan "admin kelola foto" mensyaratkan aal2 di `using` dan `with check`; "semua bisa lihat" tidak berubah).
+- Pengelolaan foto mobil (3b): ada di kode (pilih JPG/PNG, validasi, perkecil ke JPEG maks 1200 px/≤2 MB tanpa EXIF/GPS, unggah berurutan dengan nama acak, urutkan dengan foto pertama sebagai sampul, hapus; maks 30 foto) dan lulus uji tiruan, tetapi **belum diuji pemilik dengan Supabase asli**. Panduan ujinya ada di `docs/UJI-3B.md`.
 
 Belum ada:
 
 - Halaman beranda sebenarnya (masih kerangka sementara, dan sengaja `noindex`).
 - Penolakan server saat menghapus faktor aktif terakhir belum diuji (saat ini dicegah di klien).
 - Tombol Batal pada konfirmasi hapus mobil belum diuji.
-- Unggah dan pengelolaan foto (3b) belum dikerjakan.
+- Uji pemilik 3b dengan Supabase asli (termasuk penolakan unggah di sesi aal1) belum dilakukan; berkas ZIP belum didukung (hanya JPG/PNG).
 - Halaman detail dan pratinjau `/mobil/:id`.
 - Hosting produksi dengan domain sendiri.
 

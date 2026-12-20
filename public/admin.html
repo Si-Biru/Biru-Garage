@@ -155,6 +155,15 @@
             </label>
             <label>Catatan unit (tampil di halaman publik)<textarea name="catatan" rows="4"></textarea></label>
             <p class="kecil">Jangan tulis informasi internal seperti harga beli, data pemilik lama, atau kontak. Teks ini dibaca publik di halaman detail.</p>
+            <div id="blok-foto" class="blok-foto">
+              <label>Foto mobil (JPG/PNG, maks 30, satu foto maks 2 MB)
+                <input id="input-foto" type="file" accept="image/jpeg,image/png" multiple>
+              </label>
+              <p class="kecil">Foto pertama menjadi sampul. Foto diperkecil ke maksimal 1200 px dan metadata lokasi/kamera dihapus sebelum diunggah. ZIP belum didukung.</p>
+              <p id="foto-status" class="kecil" role="status" aria-live="polite" hidden></p>
+              <p id="foto-kosong" class="kecil">Belum ada foto. Mobil boleh tanpa foto.</p>
+              <ul id="daftar-foto" class="daftar-foto" aria-label="Foto mobil"></ul>
+            </div>
             <p>
               <button type="submit" id="simpan-mobil" class="tombol tombol-aksi">Simpan</button>
               <button type="button" id="batal-form">Batal</button>
@@ -181,6 +190,7 @@
   <script src="/js/dasar.js"></script>
   <script src="/js/mfa.js"></script>
   <script src="/js/aal2.js"></script>
+  <script src="/js/foto.js"></script>
   <script src="/js/stok.js"></script>
   <script src="/js/admin.js"></script>
 </body>
