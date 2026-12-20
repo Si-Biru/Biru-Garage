@@ -217,7 +217,7 @@ Kalau perubahan tidak langsung terlihat, tunggu satu menit lalu muat ulang paksa
 
 ## 11. Status fitur versi ini
 
-Versi ini berisi kerangka situs ditambah login admin (2a), kode pendaftaran authenticator (2b), dan login dengan kode authenticator 6 angka (2c) yang sudah diuji pemilik dengan Supabase asli. Panel kelola data mobil (3a) sudah ada di kode tetapi belum diuji pemilik dengan Supabase asli. Berikut status tiap fitur.
+Versi ini berisi kerangka situs ditambah login admin (2a), kode pendaftaran authenticator (2b), dan login dengan kode authenticator 6 angka (2c) yang sudah diuji pemilik dengan Supabase asli. Panel kelola data mobil (3a) sudah digabung ke main sebelum diuji (commit 5909107), tetapi belum diuji pemilik dengan Supabase asli. Berikut status tiap fitur.
 
 Sudah ada:
 
@@ -232,7 +232,7 @@ Belum ada:
 - Penolakan server saat menghapus faktor aktif terakhir belum diuji (saat ini dicegah di klien).
 - Penolakan tulis di sesi aal1 oleh RLS belum diuji.
 - Tulis berhasil di sesi aal2 belum diuji.
-- Pengelolaan data mobil (3a) sudah ada di kode, tetapi belum diuji pemilik dengan Supabase asli; tiga blok uji Console (AAL2, AAL1, BERSIHKAN) sudah disiapkan untuk pemilik.
+- Pengelolaan data mobil (3a): sudah digabung ke main sebelum diuji (commit 5909107); menunggu uji pemilik dengan Supabase asli. Tiga blok uji Console (AAL2, AAL1, BERSIHKAN) ada di `docs/UJI-3A.md`.
 - Unggah dan pengelolaan foto (3b) belum dikerjakan.
 - Halaman detail dan pratinjau `/mobil/:id`.
 - Hosting produksi dengan domain sendiri.
