@@ -337,8 +337,40 @@
   function aturStatusFoto(teks) {
     const kotak = D.el("foto-status");
     if (!kotak) return;
+    kotak.classList.remove("galat-foto");
+    kotak.setAttribute("role", "status");
+    kotak.setAttribute("aria-live", "polite");
     kotak.textContent = teks;
     kotak.hidden = teks === "";
+  }
+
+  function gulirKeKotak(kotak) {
+    if (!kotak || typeof kotak.scrollIntoView !== "function") return;
+    try {
+      kotak.scrollIntoView({ block: "nearest", inline: "nearest" });
+    } catch (galat) {
+      try {
+        kotak.scrollIntoView();
+      } catch (galatLagi) {
+        // Best-effort; pesan tetap tampil walau browser menolak menggulir.
+      }
+    }
+  }
+
+  /* Pesan penolakan/galat unggah foto memakai #foto-status tepat di bawah input
+     dengan role="alert", lalu digulirkan agar terlihat tanpa menggulir manual. */
+  function tampilGalatFoto(pesan) {
+    const kotak = D.el("foto-status");
+    if (!kotak) {
+      D.pesanGalat(pesan);
+      return;
+    }
+    kotak.hidden = false;
+    kotak.setAttribute("role", "alert");
+    kotak.setAttribute("aria-live", "assertive");
+    kotak.classList.add("galat-foto");
+    kotak.textContent = pesan;
+    if (pesan !== "") gulirKeKotak(kotak);
   }
 
   function buangUrlFoto(entri) {
@@ -516,23 +548,23 @@
     const daftarBerkas = Array.from(input.files);
     input.value = "";
     if (daftarBerkas.length === 0) return;
+    aturStatusFoto("");
     if (!fotoTersedia()) {
       D.pesanGalat("Fitur foto gagal dimuat. Muat ulang halaman.");
       return;
     }
     if (terkunciForm()) {
-      D.pesanGalat(PESAN_SIBUK);
+      tampilGalatFoto(PESAN_SIBUK);
       return;
     }
     if (fotoForm.length + daftarBerkas.length > F.BATAS_BERKAS) {
-      D.pesanGalat("Maksimal 30 foto per mobil. Hapus sebagian foto dulu.");
+      tampilGalatFoto("Maksimal 30 foto per mobil. Hapus sebagian foto dulu.");
       fokusKontrol(input);
       return;
     }
 
     const nomor = generasi;
     memprosesFoto = true;
-    D.bersihkanPesan();
     aturSibukForm(true);
     aturStatusFoto("Memeriksa foto\u2026");
     const sementara = [];
@@ -573,7 +605,7 @@
       for (const entri of sementara) buangUrlFoto(entri);
       if (nomor === generasi) {
         aturStatusFoto("");
-        D.pesanGalat(galat && galat.pesanFoto ? galat.pesanFoto : "Gagal memproses foto. Coba lagi.");
+        tampilGalatFoto(galat && galat.pesanFoto ? galat.pesanFoto : "Gagal memproses foto. Coba lagi.");
       }
     } finally {
       if (nomor === generasi) {
@@ -719,7 +751,7 @@
   }
 
   /* Pesan galat tulis; pesan mentah tidak pernah dipakai. */
-  function tampilGalatTulis(galat, konteks, gagalBersih) {
+  function tampilGalatTulis(galat, konteks, gagalBersih, dekatFoto) {
     let pesan = galat && typeof galat.pesanFoto === "string" && galat.pesanFoto !== ""
       ? galat.pesanFoto
       : D.pesanGalatDb(galat, konteks);
@@ -729,7 +761,12 @@
       else D.pesanGalat(pesan);
       return;
     }
+    if (dekatFoto === true) {
+      tampilGalatFoto(pesan);
+      return;
+    }
     D.pesanGalat(pesan);
+    gulirKeKotak(D.el("galat"));
   }
 
   /* pastikanAal2 sudah menangani sesiTurun sendiri; hasil falsy = berhenti. */
@@ -823,6 +860,7 @@
     const dibuang = pakaiFoto ? fotoDibuang.slice() : [];
     const petaPath = new Map();
     const terunggah = [];
+    aturStatusFoto("");
     sibuk = true;
     aturSibukForm(true);
 
@@ -844,7 +882,7 @@
             const bersih = await bersihkanObjekFoto(terunggah);
             if (nomor === generasi) {
               aturStatusFoto("");
-              tampilGalatTulis(galatNama, "foto", !bersih);
+              tampilGalatTulis(galatNama, "foto", !bersih, true);
             }
             return;
           }
@@ -853,7 +891,7 @@
             const bersih = await bersihkanObjekFoto(terunggah);
             if (nomor === generasi) {
               aturStatusFoto("");
-              tampilGalatTulis(unggah ? unggah.error : new Error("unggah gagal"), "foto", !bersih);
+              tampilGalatTulis(unggah ? unggah.error : new Error("unggah gagal"), "foto", !bersih, true);
             }
             return;
           }

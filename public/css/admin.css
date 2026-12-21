@@ -258,6 +258,17 @@
   color: var(--teks-lembut);
 }
 
+/* Galat foto tampil di #foto-status tepat di bawah input agar tidak terlewat. */
+#foto-status.galat-foto {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--galat-bg);
+  color: var(--galat-teks);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .kartu {
   display: flex;
   flex-direction: column;

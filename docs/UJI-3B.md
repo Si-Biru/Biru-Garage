@@ -27,8 +27,8 @@ Lakukan di jendela utama yang panelnya sudah terbuka (level aal2). Siapkan 2–3
 
 1. **Tambah mobil uji.** Tekan **Tambah mobil**, isi data dummy (nama diawali `UJI-3B-`, merek `Uji`, tahun `2020`, harga `1`, km `0`, transmisi, bahan bakar, status jual), lalu pilih foto-foto tadi di **Foto mobil**.
    - Hasil yang diharapkan: pratinjau muncul; foto pertama berlabel **Sampul · Foto 1**; tombol urut maju/mundur menukar posisi; tombol **Hapus** membuang satu pratinjau; status kecil menampilkan jumlah foto ditambahkan.
-   - Coba juga memilih berkas bukan gambar yang namanya diberi akhiran `.jpg` (mis. berkas teks/ZIP disalin menjadi `.jpg`): harus ditolak dengan pesan **"Hanya foto JPG atau PNG yang didukung."** dan pratinjau tidak bertambah.
-   - Coba pilih lebih dari 30 foto sekaligus: harus ditolak dengan pesan **"Maksimal 30 foto per mobil. Hapus sebagian foto dulu."**
+   - Coba juga memilih berkas bukan gambar yang namanya diberi akhiran `.jpg` (mis. berkas teks/ZIP disalin menjadi `.jpg`): harus ditolak dengan pesan **"Hanya foto JPG atau PNG yang didukung."** yang tampil tepat di bawah input foto, dan pratinjau tidak bertambah.
+   - Coba pilih lebih dari 30 foto sekaligus: harus ditolak dengan pesan **"Maksimal 30 foto per mobil. Hapus sebagian foto dulu."** di bawah input foto.
 2. **Uji gagal di tengah?** Tidak wajib. Cukup pastikan saat menekan **Simpan**, kontrol terkunci dan status menampilkan **"Mengunggah foto 1 dari n…"** sampai **"Mengunggah foto n dari n…"**, lalu muncul **"Mobil disimpan."** dan form tertutup.
 3. **Periksa hasil di daftar dan Storage.**
    - Kartu mobil uji di daftar menampilkan jumlah foto (mis. `3 foto`).
