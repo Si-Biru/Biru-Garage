@@ -1,6 +1,6 @@
 # Uji tugas 3b dengan Supabase asli
 
-Dokumen ini untuk pemilik. Tugas 3b (panel admin mengelola foto mobil: pilih, validasi, perkecil, unggah, urutkan, hapus) sudah selesai di kode dan lulus uji tiruan (SDK tiruan, Chrome headless), tetapi **belum diverifikasi dengan Supabase asli**. Dua blok Console di bawah menguji apakah bucket `foto` benar-benar mengizinkan unggah/baca/hapus dari sesi aal2 dan menolak unggah dari sesi aal1. Uji antarmuka di sesi aal2 dilakukan lebih dulu, lalu satu pemeriksaan unggah ditolak di sesi aal1.
+Dokumen ini untuk pemilik. Tugas 3b (panel admin mengelola foto mobil: pilih, validasi, perkecil, unggah, urutkan, hapus) sudah selesai di kode dan lulus uji tiruan (SDK tiruan, Chrome headless), serta sebagian sudah diuji pemilik dengan Supabase asli pada 2026-12-21. Hasil yang sudah diuji dan sisa yang belum diuji dicatat di bagian **Hasil uji pemilik** di bawah. Dua blok Console di bawah menguji apakah bucket `foto` benar-benar mengizinkan unggah/baca/hapus dari sesi aal2 dan menolak unggah dari sesi aal1. Uji antarmuka di sesi aal2 dilakukan lebih dulu, lalu satu pemeriksaan unggah ditolak di sesi aal1.
 
 ## Peringatan penting
 
@@ -52,7 +52,7 @@ Lakukan di jendela utama yang panelnya sudah terbuka (level aal2). Siapkan 2–3
 | AAL2 unggah | `status=200 key=foto/uji-...jpg` | Bila galat/401/403/413: catat `status`, `kode`, `pesan`; unggah foto belum bisa dipakai di sesi aal2. |
 | AAL2 baca | `status=200 ukuran=<sama> cocok=true` | Bila berbeda: catat nilai yang terlihat. |
 | AAL2 hapus | `status=200` | Bila gagal: catat `status`/`kode`/`pesan` lalu hapus objek lewat menu Storage. |
-| AAL2 cek akhir | `status=404` (objek sudah tidak ada) | Bila masih `status=200`: objek uji belum terhapus; hapus lewat menu Storage. |
+| AAL2 cek akhir | `status=404` (objek sudah tidak ada) | Bila masih `status=200` segera sesudah hapus: bisa jadi salinan cache (foto diunggah dengan `cacheControl` satu tahun); cek beberapa menit kemudian dan menu Storage sebelum menghapus manual. Pengamatan pemilik 2026-12-21: cek langsung 200, beberapa menit kemudian objek tidak ada dan URL publik 404 NoSuchKey. |
 | AAL1 unggah | Ditolak: `status=403` (kode `42501` bila ada) atau pesan RLS | Bila `status=200`/`201`: RLS TIDAK menahan unggah aal1. Blok akan mencoba menghapus objek itu sendiri; tetap tutup jendela privat, bersihkan objek uji lewat menu Storage, dan laporkan segera. |
 
 Catatan: bila sesi aal1 ditolak, blok mencetak `status=403 kode=... pesan="..."` (pesan server dipotong 200 karakter, tanpa token). Bentuk persis penolakan bucket belum terverifikasi di proyek ini; catat apa adanya.
@@ -329,6 +329,17 @@ Blok AAL2 sudah menghapus objek ujinya sendiri. Bila ada yang tertinggal (mis. h
 4. Muat ulang daftar bucket dan pastikan objek `uji-3b-...` yang tadi dicatat sudah tidak ada. Jangan menghapus objek lain yang tidak berawalan `uji-` kecuali objek UUID milik mobil uji `UJI-3B-...` yang memang ingin dibuang (nama path-nya tercatat di kolom `foto` baris mobil uji itu).
 5. Bila mobil uji `UJI-3B-...` masih ada di daftar admin (mis. uji hapus dilewati), hapus lewat tombol **Hapus** di panel admin; fotonya ikut terhapus. Bila perlu lewat database, buka **Table Editor > `mobil`**, saring `nama` berawalan `UJI-3B-`, lalu hapus barisnya.
 
+## Hasil uji pemilik (2026-12-21)
+
+Sudah diuji pemilik dengan Supabase asli:
+
+- Antarmuka aal2: tambah mobil dengan foto berhasil (objek bernama acak di bucket, kartu "1 foto"); pratinjau muncul di form Edit dan berlabel sampul; ubah dengan menambah foto dan menghapus foto lama berhasil (objek lama hilang, objek baru ada); hapus mobil membuat bucket kosong.
+- Berkas teks yang diganti nama `.jpg` ditolak lewat isinya dengan pesan **"Hanya foto JPG atau PNG yang didukung."** dan tidak menambah kartu pratinjau. Uji ulang 2026-12-21 dengan muat ulang paksa dan aset `?v=3b2`: pada form yang tergulir ke bagian foto, pesan merah tampil tepat di bawah input foto dan terlihat tanpa menggulir ke atas. Percobaan pertama pesan tampil di atas panel; penyebab belum dipastikan (dugaan: cache aset lama).
+- Blok AAL2: unggah status=200 (762 byte), baca status=200 `cocok=true`, hapus status=200 "Successfully deleted"; cek langsung sesudah hapus status=200 (diharapkan 404), beberapa menit kemudian objek tidak ada di menu Storage dan URL publik mengembalikan 404 NoSuchKey. Penyebab status=200 sesaat belum diketahui; dicatat sebagai pengamatan tanpa menyimpulkan (dugaan: cache/konsistensi). Foto diunggah dengan `cacheControl` satu tahun sehingga foto yang sudah dihapus bisa tetap terbuka sesaat.
+- Blok AAL1 (jendela privat di layar pilih authenticator, kode tidak diisi): unggah status=400 kode=AccessDenied "new row violates row-level security policy"; tidak ada objek tersisa.
+
+Belum diuji pemilik: batal pada konfirmasi hapus mobil, PDF yang diganti nama menjadi `.jpg`, urutan foto dengan tombol maju/mundur, batas 30 foto, foto besar (perkecilan), dan foto vertikal dari HP.
+
 ## Hasil untuk dilaporkan
 
 Salin baris `UJI-3B-...` yang muncul di Console (aman: tidak ada token di dalamnya). Laporkan juga:
@@ -338,4 +349,4 @@ Salin baris `UJI-3B-...` yang muncul di Console (aman: tidak ada token di dalamn
 - hasil tiap baris sesuai tabel di atas;
 - apa pun yang berbeda dari harapan, termasuk sisa objek `uji-...` atau baris `UJI-3B-...`.
 
-Kode 3b sudah lulus uji tiruan, tetapi statusnya tetap `[ ]` di `docs/PROGRES.md` dan `docs/PASANG.md` sampai laporan uji pemilik dengan Supabase asli diterima. Setelah laporan diterima, dokumen-dokumen itu akan diperbarui dengan hasil yang benar-benar teramati dan butir 3b baru dicentang.
+Kode 3b sudah lulus uji tiruan dan sebagian sudah diuji pemilik dengan Supabase asli, tetapi statusnya tetap `[ ]` di `docs/PROGRES.md` dan `docs/PASANG.md` sampai sisa butir uji pemilik selesai (3b belum dicentang).
