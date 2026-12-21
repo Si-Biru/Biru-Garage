@@ -1,6 +1,6 @@
 # Uji tugas 3b dengan Supabase asli
 
-Dokumen ini untuk pemilik. Tugas 3b (panel admin mengelola foto mobil: pilih, validasi, perkecil, unggah, urutkan, hapus) sudah selesai di kode dan lulus uji tiruan (SDK tiruan, Chrome headless), serta sebagian sudah diuji pemilik dengan Supabase asli pada 2026-12-21. Hasil yang sudah diuji dan sisa yang belum diuji dicatat di bagian **Hasil uji pemilik** di bawah. Dua blok Console di bawah menguji apakah bucket `foto` benar-benar mengizinkan unggah/baca/hapus dari sesi aal2 dan menolak unggah dari sesi aal1. Uji antarmuka di sesi aal2 dilakukan lebih dulu, lalu satu pemeriksaan unggah ditolak di sesi aal1.
+Dokumen ini untuk pemilik. Tugas 3b (panel admin mengelola foto mobil: pilih, validasi, perkecil, unggah, urutkan, hapus) sudah selesai di kode dan lulus uji tiruan (SDK tiruan, Chrome headless), serta sudah diuji pemilik dengan Supabase asli pada 2026-12-21 (sebagian butir belum diuji; lihat bagian **Hasil uji pemilik** di bawah). Dua blok Console di bawah menguji apakah bucket `foto` benar-benar mengizinkan unggah/baca/hapus dari sesi aal2 dan menolak unggah dari sesi aal1. Uji antarmuka di sesi aal2 dilakukan lebih dulu, lalu satu pemeriksaan unggah ditolak di sesi aal1.
 
 ## Peringatan penting
 
@@ -333,12 +333,12 @@ Blok AAL2 sudah menghapus objek ujinya sendiri. Bila ada yang tertinggal (mis. h
 
 Sudah diuji pemilik dengan Supabase asli:
 
-- Antarmuka aal2: tambah mobil dengan foto berhasil (objek bernama acak di bucket, kartu "1 foto"); pratinjau muncul di form Edit dan berlabel sampul; ubah dengan menambah foto dan menghapus foto lama berhasil (objek lama hilang, objek baru ada); hapus mobil membuat bucket kosong.
+- Antarmuka aal2: tambah mobil dengan foto berhasil (objek bernama acak di bucket, kartu "1 foto"); pratinjau muncul di form Edit dan berlabel sampul; ubah dengan menambah foto dan menghapus foto lama berhasil (objek lama hilang, objek baru ada); hapus mobil: batal di konfirmasi berhasil (kartu tetap ada, bucket tidak berubah), hapus sungguhan berhasil (bucket kosong); urutan foto dengan tombol maju/mundur berhasil (label sampul berpindah, urutan tersimpan saat Edit dibuka lagi); foto vertikal dari HP berhasil (pratinjau tegak; ukuran objek di Storage tidak diperiksa).
 - Berkas teks yang diganti nama `.jpg` ditolak lewat isinya dengan pesan **"Hanya foto JPG atau PNG yang didukung."** dan tidak menambah kartu pratinjau. Uji ulang 2026-12-21 dengan muat ulang paksa dan aset `?v=3b2`: pada form yang tergulir ke bagian foto, pesan merah tampil tepat di bawah input foto dan terlihat tanpa menggulir ke atas. Percobaan pertama pesan tampil di atas panel; penyebab belum dipastikan (dugaan: cache aset lama).
 - Blok AAL2: unggah status=200 (762 byte), baca status=200 `cocok=true`, hapus status=200 "Successfully deleted"; cek langsung sesudah hapus status=200 (diharapkan 404), beberapa menit kemudian objek tidak ada di menu Storage dan URL publik mengembalikan 404 NoSuchKey. Penyebab status=200 sesaat belum diketahui; dicatat sebagai pengamatan tanpa menyimpulkan (dugaan: cache/konsistensi). Foto diunggah dengan `cacheControl` satu tahun sehingga foto yang sudah dihapus bisa tetap terbuka sesaat.
 - Blok AAL1 (jendela privat di layar pilih authenticator, kode tidak diisi): unggah status=400 kode=AccessDenied "new row violates row-level security policy"; tidak ada objek tersisa.
 
-Belum diuji pemilik: batal pada konfirmasi hapus mobil, PDF yang diganti nama menjadi `.jpg`, urutan foto dengan tombol maju/mundur, batas 30 foto, foto besar (perkecilan), dan foto vertikal dari HP.
+Belum diuji pemilik: PDF yang diganti nama menjadi `.jpg`, batas 30 foto, dan foto besar (perkecilan lebih dari satu tahap). Belum diverifikasi teknis: CSP Netlify, bfcache, pembaca layar, dan pembersihan best-effort saat storage benar-benar gagal.
 
 ## Hasil untuk dilaporkan
 
@@ -349,4 +349,4 @@ Salin baris `UJI-3B-...` yang muncul di Console (aman: tidak ada token di dalamn
 - hasil tiap baris sesuai tabel di atas;
 - apa pun yang berbeda dari harapan, termasuk sisa objek `uji-...` atau baris `UJI-3B-...`.
 
-Kode 3b sudah lulus uji tiruan dan sebagian sudah diuji pemilik dengan Supabase asli, tetapi statusnya tetap `[ ]` di `docs/PROGRES.md` dan `docs/PASANG.md` sampai sisa butir uji pemilik selesai (3b belum dicentang).
+Kode 3b sudah lulus uji tiruan dan sudah diuji pemilik dengan Supabase asli (sebagian butir belum diuji, lihat bagian Hasil uji pemilik). Butir 3b sudah dicentang `[x]` di `docs/PROGRES.md` dan `docs/PASANG.md`; sisa butir yang belum diuji tetap tercatat dan tidak diklaim sudah teruji.
