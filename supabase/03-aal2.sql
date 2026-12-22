@@ -1,8 +1,9 @@
--- JANGAN dijalankan sekarang; jalankan setelah admin berhasil mendaftarkan
--- authenticator (tugas 2). Sebelum authenticator terdaftar, berkas ini akan
--- mengunci admin dari fitur kelola stok (syarat kunci dua langkah tak terpenuhi).
+-- Sudah dijalankan pemilik pada 2026-12-18 (diverifikasi lewat pg_policies).
+-- Berkas ini idempoten; jangan dijalankan ulang kecuali pemilik meminta.
+-- Efeknya: tulis ke tabel mobil dan bucket foto hanya diizinkan untuk sesi aal2
+-- (login kata sandi + kode dari authenticator).
 --
--- Jalankan setelah 01-skema.sql dan 02-jadikan-admin.sql. Idempoten.
+-- Urutan asal: 01-skema.sql, 02-jadikan-admin.sql, lalu berkas ini.
 alter policy "admin kelola" on public.mobil
   using ((auth.jwt()->'app_metadata'->>'role') = 'admin' and (auth.jwt()->>'aal') = 'aal2')
   with check ((auth.jwt()->'app_metadata'->>'role') = 'admin' and (auth.jwt()->>'aal') = 'aal2');
