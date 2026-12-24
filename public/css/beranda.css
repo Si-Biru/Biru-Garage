@@ -39,6 +39,11 @@ body { overflow-wrap: break-word; overflow-wrap: anywhere; }
 .nav-pil .logo { margin-right: 12px; font-size: 17px; }
 .nav-pil .tombol { padding: 10px 20px; }
 
+/* Navbar pil melayang di atas konten; tautan bagian berhenti di bawahnya. */
+@media (min-width: 701px) {
+  html { scroll-padding-top: 96px; }
+}
+
 .logo {
   font-family: var(--judul);
   font-stretch: 122%;

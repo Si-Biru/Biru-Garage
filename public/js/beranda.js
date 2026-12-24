@@ -12,6 +12,12 @@
   let db = null;
   let urutanMuat = 0;
   let tabTautan = [];
+  let pitaDasar = "BIRU GARAGE ✦ ";
+
+  const KECEPATAN_PITA = 55; /* px per detik */
+  const LEBAR_PITA_CADANGAN = 1280;
+  const SALINAN_PITA_CADANGAN = 8;
+  const DURASI_PITA_CADANGAN = 24;
 
   function teks(nilai) {
     return nilai === null || nilai === undefined ? "" : String(nilai);
@@ -230,6 +236,30 @@
     setTautanWa($("baru-wa"), pesanWaMobil(mobil));
   }
 
+  function aturUlangPita() {
+    const pita = document.querySelector(".pita");
+    const isi = $("pita-isi");
+    if (!pita || !isi) return;
+    const dasar = pitaDasar || "BIRU GARAGE ✦ ";
+    isi.textContent = dasar;
+    const lebarSatu = isi.getBoundingClientRect().width;
+    const lebarPita = pita.clientWidth || window.innerWidth || LEBAR_PITA_CADANGAN;
+    if (!(lebarSatu > 0)) {
+      isi.textContent = dasar.repeat(SALINAN_PITA_CADANGAN);
+      isi.style.animationDuration = DURASI_PITA_CADANGAN + "s";
+      return;
+    }
+    const setengah = Math.max(1, Math.ceil(lebarPita / lebarSatu) + 1);
+    isi.textContent = dasar.repeat(setengah * 2);
+    const lebarPenuh = isi.getBoundingClientRect().width;
+    if (!(lebarPenuh > 0)) {
+      isi.style.animationDuration = DURASI_PITA_CADANGAN + "s";
+      return;
+    }
+    const durasi = Math.max(lebarPenuh / 2 / KECEPATAN_PITA, 0.001);
+    isi.style.animationDuration = durasi.toFixed(3) + "s";
+  }
+
   function isiPita(daftar) {
     const merek = [];
     daftar.forEach(function (mobil) {
@@ -237,8 +267,8 @@
       if (nama && merek.indexOf(nama) === -1) merek.push(nama);
     });
     merek.sort(function (a, b) { return a.localeCompare(b, "id"); });
-    const isi = merek.length ? merek.join(" ✦ ") + " ✦ " : "BIRU GARAGE ✦ ";
-    $("pita-isi").textContent = isi.repeat(8);
+    pitaDasar = merek.length ? merek.join(" ✦ ") + " ✦ " : "BIRU GARAGE ✦ ";
+    aturUlangPita();
   }
 
   function aturAlat(ada) {
@@ -527,9 +557,16 @@
     pasangLokasi();
     aturTab();
     pasangGeser();
+    aturUlangPita();
 
     window.addEventListener("scroll", perbaruiTab, { passive: true });
-    window.addEventListener("resize", aturTab);
+    window.addEventListener("resize", function () {
+      aturTab();
+      aturUlangPita();
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(aturUlangPita, function () {});
+    }
     $("coba-lagi").addEventListener("click", muatStok);
 
     if (!configSah()) {
