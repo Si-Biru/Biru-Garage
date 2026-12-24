@@ -4,36 +4,198 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Biru Garage | Jual mobil bekas</title>
-  <meta name="description" content="Lihat stok mobil Biru Garage dan tanya langsung lewat WhatsApp.">
+  <meta name="description" content="Lihat stok mobil bekas Biru Garage, bandingkan harga dan kilometer, lalu tanya admin lewat WhatsApp.">
   <meta name="theme-color" content="#0B1230">
-  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Biru Garage | Jual mobil bekas">
+  <meta property="og:description" content="Lihat stok mobil bekas Biru Garage, bandingkan harga dan kilometer, lalu tanya admin lewat WhatsApp.">
   <link rel="icon" href="/aset/logo-ikon.svg">
   <link rel="apple-touch-icon" href="/aset/logo-profil.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/dasar.css">
+  <link rel="stylesheet" href="/css/beranda.css">
 </head>
 <body>
   <a class="lewati" href="#utama">Lewati ke isi</a>
 
-  <header class="gelap">
-    <div class="wadah">
-      <img src="/aset/logo-putih.svg" alt="Biru Garage" height="40">
+  <nav class="nav-pil" aria-label="Menu utama">
+    <a class="logo" href="#top" aria-label="Biru Garage, kembali ke atas">BIRU<b>/</b>GARAGE</a>
+    <a href="#top">Beranda</a>
+    <a href="#stok">Stok mobil</a>
+    <a href="#lokasi" data-lokasi hidden>Lokasi</a>
+    <a class="tombol" data-wa href="#">Chat admin</a>
+  </nav>
+
+  <header class="hero" id="top">
+    <svg class="hero-ghost" viewBox="0 0 1000 130" aria-hidden="true">
+      <text x="20" y="112" textLength="960" lengthAdjust="spacingAndGlyphs" fill="none" stroke="#ffffff33" stroke-width="2">BIRU GARAGE</text>
+    </svg>
+    <div class="hero-slash" aria-hidden="true"></div>
+    <div class="wadah hero-isi">
+      <div class="hero-teks">
+        <h1>Mobil impian, <span>selangkah lagi.</span></h1>
+        <p>Lihat detail tiap unit, lalu tanya admin langsung lewat WhatsApp.</p>
+        <a class="tombol" href="#stok">Lihat stok mobil</a>
+      </div>
+
+      <div class="hero-unit" id="hero-unit" hidden>
+        <div class="bingkai-foto" id="hero-foto"></div>
+        <div class="hero-label">
+          <div class="hero-label-nama" id="hero-nama"></div>
+          <div class="hero-label-harga" id="hero-harga"></div>
+        </div>
+      </div>
+      <p class="hero-kosong" id="hero-kosong" hidden>Belum ada unit tersedia saat ini. Hubungi admin lewat WhatsApp untuk melihat unit yang akan datang.</p>
     </div>
   </header>
 
-  <main id="utama" class="wadah">
-    <h1>Biru Garage</h1>
-    <p>Katalog mobil bekas sedang disiapkan.</p>
+  <div class="pita" aria-hidden="true">
+    <div class="pita-isi" id="pita-isi">BIRU GARAGE ✦</div>
+  </div>
+
+  <main id="utama">
+    <section class="wadah bagian-stok" id="stok" aria-labelledby="judul-stok">
+      <div class="kepala-bagian">
+        <h2 id="judul-stok">Siap dipinang</h2>
+        <div class="alat-stok" id="alat-stok" hidden>
+          <button class="panah" type="button" id="geser-kiri" aria-label="Geser daftar mobil ke kiri">‹</button>
+          <button class="panah" type="button" id="geser-kanan" aria-label="Geser daftar mobil ke kanan">›</button>
+        </div>
+      </div>
+
+      <p class="status" id="status-mobil" role="status" aria-live="polite" aria-atomic="true">Memuat stok mobil…</p>
+
+      <div class="daftar-mobil" id="kerangka-mobil" aria-hidden="true">
+        <div class="kerangka-kartu"></div>
+        <div class="kerangka-kartu"></div>
+        <div class="kerangka-kartu"></div>
+      </div>
+
+      <div class="kotak-galat" id="galat-mobil" tabindex="-1" hidden>
+        <p id="teks-galat-mobil"></p>
+        <button class="tombol" type="button" id="coba-lagi">Coba lagi</button>
+      </div>
+
+      <div class="daftar-mobil" id="daftar-mobil" role="group" aria-label="Daftar mobil" tabindex="0"></div>
+
+      <noscript>
+        <p class="kotak-kosong">Aktifkan JavaScript untuk melihat stok mobil, atau hubungi admin lewat WhatsApp.</p>
+      </noscript>
+    </section>
+
+    <section class="wadah" id="baru" aria-labelledby="judul-baru" hidden>
+      <div class="feature">
+        <div class="bingkai-foto" id="baru-foto"></div>
+        <div class="feature-isi">
+          <span class="label-baru">BARU DIPOSTING</span>
+          <h2 id="judul-baru">Unit terbaru</h2>
+          <dl class="spesifikasi" id="baru-spesifikasi"></dl>
+          <a class="tombol" id="baru-wa" href="#">Tanya unit terbaru ini</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="wadah langkah" aria-labelledby="judul-langkah">
+      <h2 class="hanya-pembaca" id="judul-langkah">Cara membeli</h2>
+      <div class="langkah-kartu">
+        <span class="langkah-nomor">1</span>
+        <h3>Pilih mobil</h3>
+        <p>Bandingkan harga, tahun, dan kilometer.</p>
+      </div>
+      <div class="langkah-kartu">
+        <span class="langkah-nomor">2</span>
+        <h3>Chat admin</h3>
+        <p>Pesan WhatsApp sudah terisi nama mobilnya.</p>
+      </div>
+      <div class="langkah-kartu">
+        <span class="langkah-nomor">3</span>
+        <h3>Cek langsung</h3>
+        <p>Atur jadwal untuk melihat unit dan suratnya.</p>
+      </div>
+    </section>
+
+    <section class="wadah" id="lokasi" aria-labelledby="judul-lokasi" data-lokasi hidden>
+      <div class="lokasi">
+        <div class="lokasi-isi">
+          <h2 id="judul-lokasi">Lokasi showroom</h2>
+          <p><strong>Biru Garage</strong></p>
+          <p id="alamat-lokasi"></p>
+          <p id="jam-lokasi" hidden></p>
+          <a class="tombol" id="tautan-maps" href="#" target="_blank" rel="noopener noreferrer" hidden>Buka di Google Maps</a>
+        </div>
+        <div class="peta" role="img" aria-label="Peta lokasi showroom Biru Garage">
+          <span>Biru Garage</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="wadah" aria-labelledby="judul-cta">
+      <div class="cta">
+        <div>
+          <h2 id="judul-cta">Belum ketemu yang cocok?</h2>
+          <p>Sebutkan mobil yang dicari dan budget Anda ke admin.</p>
+        </div>
+        <a class="tombol" data-wa href="#">Chat admin</a>
+      </div>
+    </section>
   </main>
 
-  <footer class="gelap">
-    <div class="wadah">
-      <p>Biru Garage</p>
+  <footer class="footer" id="kontak">
+    <div class="wadah footer-isi">
+      <div>
+        <div class="logo">BIRU<b>/</b>GARAGE</div>
+        <p>Lihat unitnya, tanya admin, lalu cek langsung di showroom.</p>
+        <a class="tombol" data-wa href="#">Chat admin</a>
+      </div>
+      <div>
+        <h3>JELAJAHI</h3>
+        <a class="l" href="#stok">Stok mobil</a>
+        <a class="l" href="#baru">Unit terbaru</a>
+        <a class="l" href="#lokasi" data-lokasi hidden>Lokasi showroom</a>
+      </div>
+      <div id="showroom-footer" data-lokasi hidden>
+        <h3>SHOWROOM</h3>
+        <p id="alamat-footer"></p>
+        <p id="jam-footer" hidden></p>
+      </div>
+      <div>
+        <h3>IKUTI KAMI</h3>
+        <a class="sos" id="tautan-ig" href="#" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <a class="sos" id="tautan-tt" href="#" target="_blank" rel="noopener noreferrer">TikTok</a>
+        <a class="sos" data-wa href="#">WhatsApp</a>
+      </div>
+    </div>
+    <div class="footer-besar" aria-hidden="true">BIRU GARAGE</div>
+    <div class="wadah footer-bawah">
+      <p>© 2026 Biru Garage</p>
+      <p class="peringatan">Transaksi hanya lewat nomor resmi kami. Jangan transfer DP ke pihak lain.</p>
     </div>
   </footer>
 
+  <nav class="tab-bawah" id="tab-bawah" aria-label="Menu utama">
+    <span class="tab-pil" aria-hidden="true"></span>
+    <a href="#top" data-tab="top" aria-current="location">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>
+      <span>Beranda</span>
+    </a>
+    <a href="#stok" data-tab="stok">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16v-4l2-6h14l2 6v4H3zM6 16v3M18 16v3M3 12h18"/></svg>
+      <span>Stok</span>
+    </a>
+    <a href="#lokasi" data-tab="lokasi" data-lokasi hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6-7-12a7 7 0 0114 0c0 6-7 12-7 12zM12 11a2 2 0 100-4 2 2 0 000 4z"/></svg>
+      <span>Lokasi</span>
+    </a>
+    <a href="#kontak" data-tab="kontak">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
+      <span>Kontak</span>
+    </a>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.min.js" integrity="sha384-JBR+x8blGwjDRO63aHCGiZMD4VNiTR4ZUGA+N6ZKLf3zNt1fK8IBpcgPaMrxqWBp" crossorigin="anonymous"></script>
   <script src="/config.js"></script>
+  <script src="/js/beranda.js"></script>
 </body>
 </html>
