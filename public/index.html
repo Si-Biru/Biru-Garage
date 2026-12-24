@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/dasar.css">
-  <link rel="stylesheet" href="/css/beranda.css?v=4a">
+  <link rel="stylesheet" href="/css/beranda.css?v=5a">
 </head>
 <body>
   <a class="lewati" href="#utama">Lewati ke isi</a>
@@ -59,10 +59,47 @@
     <section class="wadah bagian-stok" id="stok" aria-labelledby="judul-stok">
       <div class="kepala-bagian">
         <h2 id="judul-stok">Siap dipinang</h2>
-        <div class="alat-stok" id="alat-stok" hidden>
-          <button class="panah" type="button" id="geser-kiri" aria-label="Geser daftar mobil ke kiri">‹</button>
-          <button class="panah" type="button" id="geser-kanan" aria-label="Geser daftar mobil ke kanan">›</button>
+        <div class="kepala-alat" id="kepala-alat" hidden>
+          <div class="alat-stok" id="alat-stok" hidden>
+            <button class="panah" type="button" id="geser-kiri" aria-label="Geser daftar mobil ke kiri">‹</button>
+            <button class="panah" type="button" id="geser-kanan" aria-label="Geser daftar mobil ke kanan">›</button>
+          </div>
+          <div class="chip-transmisi" role="group" aria-label="Filter transmisi">
+            <button class="chip" type="button" data-transmisi="semua" aria-pressed="true">Semua</button>
+            <button class="chip" type="button" data-transmisi="manual" aria-pressed="false">Manual</button>
+            <button class="chip" type="button" data-transmisi="otomatis" aria-pressed="false">Otomatis</button>
+          </div>
         </div>
+      </div>
+
+      <div class="saring-stok" id="saring-stok" hidden>
+        <div class="isian isian-cari">
+          <label class="hanya-pembaca" for="cari-mobil">Cari mobil</label>
+          <input id="cari-mobil" type="search" placeholder="Cari nama atau merek" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="isian isian-merek">
+          <label class="hanya-pembaca" for="filter-merek">Merek</label>
+          <select id="filter-merek">
+            <option value="">Semua merek</option>
+          </select>
+        </div>
+        <div class="isian isian-tahun">
+          <label class="hanya-pembaca" for="filter-tahun">Tahun</label>
+          <select id="filter-tahun">
+            <option value="">Semua tahun</option>
+          </select>
+        </div>
+        <div class="isian isian-harga">
+          <label class="hanya-pembaca" for="filter-harga">Rentang harga</label>
+          <select id="filter-harga">
+            <option value="">Semua harga</option>
+            <option value="bawah100">Di bawah Rp 100 jt</option>
+            <option value="100-200">Rp 100 jt – di bawah 200 jt</option>
+            <option value="200-300">Rp 200 jt – di bawah 300 jt</option>
+            <option value="mulai300">Rp 300 jt ke atas</option>
+          </select>
+        </div>
+        <button class="tombol-hapus" type="button" id="hapus-filter" disabled>Hapus filter</button>
       </div>
 
       <p class="status" id="status-mobil" role="status" aria-live="polite" aria-atomic="true">Memuat stok mobil…</p>
@@ -196,6 +233,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.min.js" integrity="sha384-JBR+x8blGwjDRO63aHCGiZMD4VNiTR4ZUGA+N6ZKLf3zNt1fK8IBpcgPaMrxqWBp" crossorigin="anonymous"></script>
   <script src="/config.js"></script>
-  <script src="/js/beranda.js?v=4b"></script>
+  <script src="/js/beranda.js?v=5b"></script>
 </body>
 </html>

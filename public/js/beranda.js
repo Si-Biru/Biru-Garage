@@ -13,7 +13,11 @@
   let urutanMuat = 0;
   let tabTautan = [];
   let pitaDasar = "BIRU GARAGE ✦ ";
+  let kartuMobil = [];
+  let saring = { cari: "", merek: "", tahun: "", harga: "", transmisi: "semua" };
+  let timerStatus = null;
 
+  const TUNDA_STATUS = 300; /* ms saat mengetik */
   const KECEPATAN_PITA = 55; /* px per detik */
   const LEBAR_PITA_CADANGAN = 1280;
   const SALINAN_PITA_CADANGAN = 8;
@@ -261,12 +265,7 @@
   }
 
   function isiPita(daftar) {
-    const merek = [];
-    daftar.forEach(function (mobil) {
-      const nama = teks(mobil.merek).trim();
-      if (nama && merek.indexOf(nama) === -1) merek.push(nama);
-    });
-    merek.sort(function (a, b) { return a.localeCompare(b, "id"); });
+    const merek = daftarMerek(daftar).map(function (item) { return item.nama; });
     pitaDasar = merek.length ? merek.join(" ✦ ") + " ✦ " : "BIRU GARAGE ✦ ";
     aturUlangPita();
   }
@@ -277,11 +276,31 @@
 
   /* Satu-satunya wilayah live: memuat, kosong, dan ringkasan hasil.
      Galat memakai fokus ke kotaknya agar dibacakan sekali, bukan live/alert. */
-  function aturStatus(pesan, sebagaiKotak) {
+  function tulisStatus(pesan, sebagaiKotak) {
     const status = $("status-mobil");
     status.classList.toggle("kotak-kosong", Boolean(sebagaiKotak));
     status.hidden = !pesan;
     status.textContent = pesan;
+  }
+
+  function aturStatus(pesan, sebagaiKotak, tunda) {
+    if (timerStatus !== null) {
+      clearTimeout(timerStatus);
+      timerStatus = null;
+    }
+    if (tunda) {
+      timerStatus = setTimeout(function () {
+        timerStatus = null;
+        tulisStatus(pesan, sebagaiKotak);
+      }, TUNDA_STATUS);
+      return;
+    }
+    tulisStatus(pesan, sebagaiKotak);
+  }
+
+  function aturKontrol(ada) {
+    $("kepala-alat").hidden = !ada;
+    $("saring-stok").hidden = !ada;
   }
 
   function selesaiMemuat() {
@@ -292,6 +311,7 @@
     $("kerangka-mobil").hidden = false;
     $("daftar-mobil").hidden = true;
     $("galat-mobil").hidden = true;
+    aturKontrol(false);
     aturStatus("Memuat stok mobil…", false);
     aturAlat(false);
   }
@@ -301,6 +321,7 @@
     $("hero-kosong").hidden = true;
     $("daftar-mobil").hidden = true;
     $("galat-mobil").hidden = true;
+    aturKontrol(false);
     aturStatus(pesan, true);
     aturAlat(false);
   }
@@ -312,6 +333,7 @@
     const galat = $("galat-mobil");
     $("teks-galat-mobil").textContent = pesan;
     galat.hidden = false;
+    aturKontrol(false);
     aturAlat(false);
     try {
       galat.focus({ preventScroll: true });
@@ -320,10 +342,207 @@
     }
   }
 
-  function ringkasan(daftar) {
+  function hitungRingkasan(daftar) {
     const tersedia = daftar.filter(function (mobil) { return !mobil.terjual; }).length;
-    const terjual = daftar.length - tersedia;
-    return tersedia + " mobil tersedia" + (terjual ? " · " + terjual + " sudah terjual" : "") + ".";
+    return { total: daftar.length, tersedia: tersedia, terjual: daftar.length - tersedia };
+  }
+
+  function ringkasan(daftar) {
+    const hitung = hitungRingkasan(daftar);
+    return hitung.tersedia + " mobil tersedia" + (hitung.terjual ? " · " + hitung.terjual + " sudah terjual" : "") + ".";
+  }
+
+  function ringkasanSaring(daftar) {
+    const hitung = hitungRingkasan(daftar);
+    return hitung.total + " mobil cocok: " + hitung.tersedia + " tersedia" + (hitung.terjual ? " · " + hitung.terjual + " sudah terjual" : "") + ".";
+  }
+
+  function normalTeks(nilai) {
+    return teks(nilai).toLocaleLowerCase("id-ID").replace(/\s+/g, " ").trim();
+  }
+
+  function kunciMerek(nilai) {
+    return normalTeks(nilai);
+  }
+
+  /* Satu sumber daftar merek untuk pita dan pilihan filter.
+     Kunci digabung tanpa membedakan huruf besar/kecil; tampilan diawali
+     huruf besar tanpa mengubah sisa huruf (BMW tetap BMW). */
+  function daftarMerek(daftar) {
+    const peta = new Map();
+    daftar.forEach(function (mobil) {
+      const bersih = teks(mobil && mobil.merek).replace(/\s+/g, " ").trim();
+      const kunci = kunciMerek(bersih);
+      if (!kunci) return;
+      const adaBesar = bersih !== bersih.toLocaleLowerCase("id-ID");
+      const adaLower = bersih !== bersih.toLocaleUpperCase("id-ID");
+      const bobot = adaBesar && adaLower ? 2 : (adaBesar ? 1 : 0);
+      const tampil = bersih.charAt(0).toLocaleUpperCase("id-ID") + bersih.slice(1);
+      if (!peta.has(kunci) || bobot > peta.get(kunci).bobot) {
+        peta.set(kunci, { nama: tampil, bobot: bobot });
+      }
+    });
+    return Array.from(peta.entries()).map(function (pasangan) {
+      return { kunci: pasangan[0], nama: pasangan[1].nama };
+    }).sort(function (a, b) {
+      return a.nama.localeCompare(b.nama, "id");
+    });
+  }
+
+  function cocokCari(mobil, kueri) {
+    const dicari = normalTeks(kueri);
+    if (!dicari) return true;
+    return normalTeks(teks(mobil.merek) + " " + teks(mobil.nama)).indexOf(dicari) !== -1;
+  }
+
+  function cocokHarga(harga, rentang) {
+    if (!rentang) return true;
+    if (harga === null || harga === undefined || teks(harga).trim() === "") return false;
+    const n = angka(harga);
+    if (n === null) return false;
+    if (rentang === "bawah100") return n < 100000000;
+    if (rentang === "100-200") return n >= 100000000 && n < 200000000;
+    if (rentang === "200-300") return n >= 200000000 && n < 300000000;
+    if (rentang === "mulai300") return n >= 300000000;
+    return true;
+  }
+
+  function cocokMobil(mobil) {
+    if (!cocokCari(mobil, saring.cari)) return false;
+    if (saring.merek && kunciMerek(mobil.merek) !== saring.merek) return false;
+    if (saring.tahun && teks(mobil.tahun).trim() !== saring.tahun) return false;
+    if (!cocokHarga(mobil.harga, saring.harga)) return false;
+    if (saring.transmisi !== "semua" && normalTeks(mobil.transmisi) !== saring.transmisi) return false;
+    return true;
+  }
+
+  function adaFilterAktif() {
+    return normalTeks(saring.cari) !== "" || saring.merek !== "" || saring.tahun !== "" || saring.harga !== "" || saring.transmisi !== "semua";
+  }
+
+  function isiSelect(select, labelAwal, opsi, terpilih) {
+    select.replaceChildren();
+    const awal = document.createElement("option");
+    awal.value = "";
+    awal.textContent = labelAwal;
+    select.append(awal);
+    opsi.forEach(function (item) {
+      const option = document.createElement("option");
+      option.value = item.nilai;
+      option.textContent = item.teks;
+      select.append(option);
+    });
+    const ada = opsi.some(function (item) { return item.nilai === terpilih; });
+    select.value = ada ? terpilih : "";
+    return select.value;
+  }
+
+  function bangunOpsiSaring(daftar) {
+    const petaTahun = new Map();
+    daftar.forEach(function (mobil) {
+      const tahun = teks(mobil.tahun).trim();
+      if (tahun && !petaTahun.has(tahun)) petaTahun.set(tahun, tahun);
+    });
+
+    const opsiMerek = daftarMerek(daftar).map(function (item) {
+      return { nilai: item.kunci, teks: item.nama };
+    });
+
+    const opsiTahun = Array.from(petaTahun.values()).sort(function (a, b) {
+      const na = Number(a);
+      const nb = Number(b);
+      const fa = Number.isFinite(na);
+      const fb = Number.isFinite(nb);
+      if (fa && fb) return nb - na;
+      if (fa !== fb) return fa ? -1 : 1;
+      return b.localeCompare(a, "id", { numeric: true });
+    }).map(function (tahun) {
+      return { nilai: tahun, teks: tahun };
+    });
+
+    saring.merek = isiSelect($("filter-merek"), "Semua merek", opsiMerek, saring.merek);
+    saring.tahun = isiSelect($("filter-tahun"), "Semua tahun", opsiTahun, saring.tahun);
+  }
+
+  function perbaruiChipTransmisi() {
+    document.querySelectorAll("[data-transmisi]").forEach(function (tombol) {
+      tombol.setAttribute("aria-pressed", tombol.getAttribute("data-transmisi") === saring.transmisi ? "true" : "false");
+    });
+  }
+
+  function perbaruiTombolHapus() {
+    $("hapus-filter").disabled = !adaFilterAktif();
+  }
+
+  function terapkanSaring(opsi) {
+    const tunda = Boolean(opsi && opsi.tunda);
+    const tampil = [];
+    kartuMobil.forEach(function (item) {
+      const cocok = cocokMobil(item.mobil);
+      item.elemen.hidden = !cocok;
+      if (cocok) tampil.push(item.mobil);
+    });
+
+    const wadah = $("daftar-mobil");
+    const adaHasil = tampil.length > 0;
+    wadah.hidden = !adaHasil;
+    if (adaHasil) wadah.scrollLeft = 0;
+    aturAlat(adaHasil);
+    perbaruiTombolHapus();
+
+    if (!adaHasil) {
+      aturStatus("Tidak ada mobil yang cocok. Ubah pencarian atau tanya admin.", true, tunda);
+      return;
+    }
+    aturStatus(adaFilterAktif() ? ringkasanSaring(tampil) : ringkasan(tampil), false, tunda);
+  }
+
+  function pasangSaring() {
+    const cari = $("cari-mobil");
+    const merek = $("filter-merek");
+    const tahun = $("filter-tahun");
+    const harga = $("filter-harga");
+
+    cari.addEventListener("input", function () {
+      saring.cari = cari.value;
+      terapkanSaring({ tunda: true });
+    });
+    merek.addEventListener("change", function () {
+      saring.merek = merek.value;
+      terapkanSaring();
+    });
+    tahun.addEventListener("change", function () {
+      saring.tahun = tahun.value;
+      terapkanSaring();
+    });
+    harga.addEventListener("change", function () {
+      saring.harga = harga.value;
+      terapkanSaring();
+    });
+    document.querySelectorAll("[data-transmisi]").forEach(function (tombol) {
+      tombol.addEventListener("click", function () {
+        saring.transmisi = tombol.getAttribute("data-transmisi") || "semua";
+        perbaruiChipTransmisi();
+        terapkanSaring();
+      });
+    });
+    $("hapus-filter").addEventListener("click", function () {
+      saring = { cari: "", merek: "", tahun: "", harga: "", transmisi: "semua" };
+      cari.value = "";
+      merek.value = "";
+      tahun.value = "";
+      harga.value = "";
+      perbaruiChipTransmisi();
+      terapkanSaring();
+      try {
+        cari.focus({ preventScroll: true });
+      } catch (galatFokus) {
+        cari.focus();
+      }
+    });
+
+    perbaruiChipTransmisi();
+    perbaruiTombolHapus();
   }
 
   function pesanGalat(error) {
@@ -368,20 +587,25 @@
 
     const wadah = $("daftar-mobil");
     wadah.replaceChildren();
+    kartuMobil = [];
 
     if (!daftar.length) {
+      bangunOpsiSaring(daftar);
+      aturKontrol(false);
       tampilKosong("Belum ada mobil di stok saat ini. Hubungi admin lewat WhatsApp untuk melihat unit yang tersedia.");
       return;
     }
 
     $("galat-mobil").hidden = true;
-    wadah.hidden = false;
+    bangunOpsiSaring(daftar);
+    aturKontrol(true);
     daftar.forEach(function (mobil) {
-      wadah.append(buatKartu(mobil));
+      const kartu = buatKartu(mobil);
+      wadah.append(kartu);
+      kartuMobil.push({ mobil: mobil, elemen: kartu });
     });
-    aturAlat(true);
     selesaiMemuat();
-    aturStatus(ringkasan(daftar), false);
+    terapkanSaring();
   }
 
   async function muatStok() {
@@ -557,6 +781,7 @@
     pasangLokasi();
     aturTab();
     pasangGeser();
+    pasangSaring();
     aturUlangPita();
 
     window.addEventListener("scroll", perbaruiTab, { passive: true });
