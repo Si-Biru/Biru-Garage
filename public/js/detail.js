@@ -104,7 +104,7 @@
     const id = POLA_ID.test(idData) ? idData : (idDiminta || "");
     if (!id) return "";
     const origin = location.origin && location.origin !== "null" ? location.origin : "";
-    return origin + "/detail.html?id=" + encodeURIComponent(id);
+    return origin + "/mobil/" + encodeURIComponent(id);
   }
 
   function pesanWaMobil(mobil) {

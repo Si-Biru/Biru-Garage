@@ -6,16 +6,9 @@ Panduan ini untuk pemilik proyek, bukan untuk programmer. Ikuti berurutan dari b
 
 - Akun Supabase (gratis): https://supabase.com
 - Akun Netlify (gratis): https://netlify.com
-- Node.js 22.13 atau lebih baru (disarankan LTS terbaru).
+- Akun GitHub berisi kode proyek ini (gratis): https://github.com — cara deploy utama di bab 8 memakai repo GitHub yang tersambung ke Netlify, tanpa memasang apa pun di komputer.
 - Browser modern (Chrome, Edge, Firefox, atau Safari terbaru).
-
-Cek Node.js sudah terpasang. Buka terminal, jalankan:
-
-```powershell
-node -v
-```
-
-Hasil yang benar: angka versi, misalnya `v22.13.0` atau lebih baru. Kalau angka versinya di bawah 22.13, perbarui Node lebih dulu: `netlify-cli` akan menolak berjalan. Kalau muncul pesan "not recognized", pasang Node.js dulu dari https://nodejs.org lalu tutup dan buka lagi terminalnya.
+- Opsional: Node.js 22.13 atau lebih baru, hanya bila ingin menjalankan situs di komputer atau memakai `netlify-cli` sebagai cara alternatif. Tanpa Node.js, bab 7 boleh dilewati dan deploy tetap bisa dilakukan lewat situs web Netlify.
 
 ## 2. Buat project Supabase
 
@@ -157,21 +150,40 @@ Untuk `SHOWROOM`: kosongkan `alamat` bila bagian lokasi ingin disembunyikan. Isi
 
 Simpan file. Jangan menaruh kunci `secret` atau `service_role` di file ini.
 
-## 7. Jalankan di komputer
+## 7. Jalankan di komputer (opsional)
 
-Dari folder proyek, jalankan:
+Bab ini hanya perlu bila ingin mencoba situs di komputer sebelum deploy. Tanpa Node.js, lewati bab ini dan langsung uji hasil deploy di bab 8.
+
+Dengan `netlify-cli` (perlu Node.js 22.13 atau lebih baru, cek dengan `node -v`), dari folder proyek jalankan:
 
 ```powershell
 npx netlify-cli dev
 ```
 
-Buka `http://localhost:8888` di browser. Halaman yang benar: kerangka beranda Biru Garage, tanpa error di Console.
+Buka `http://localhost:8888` di browser. Halaman yang benar: beranda Biru Garage, tanpa error di Console.
 
-Kalau diminta login Netlify, boleh dilewati: tekan `Ctrl+C` di terminal. Uji lewat deploy preview sesudah bab 8.
+Kalau diminta login Netlify, boleh dilewati: tekan `Ctrl+C` di terminal. Uji lewat deploy sesudah bab 8.
 
-Catatan penting: header keamanan (CSP dan lainnya) hanya berlaku di Netlify. Di server statis biasa atau `file://`, header itu tidak ada, jadi Console bisa menampilkan pesan berbeda. Itu wajar — pembuktian header dilakukan di Netlify.
+Catatan penting: header keamanan (CSP dan lainnya) dan Edge Function `/mobil/:id` hanya berlaku di Netlify. Di server statis biasa atau `file://`, keduanya tidak ada, jadi Console bisa menampilkan pesan berbeda. Itu wajar — pembuktian header dan pratinjau dilakukan di Netlify.
 
 ## 8. Deploy
+
+### Cara utama: sambungkan repo GitHub ke Netlify lewat situs web
+
+Tidak perlu memasang Node.js atau menjalankan perintah apa pun di komputer.
+
+1. Pastikan kode terbaru sudah ada di repo GitHub proyek ini (cabang utama `main`).
+2. Buka https://app.netlify.com dan masuk ke akun Netlify.
+3. Klik **Add new site** > **Import an existing project** > **GitHub**, lalu pilih repo proyek ini.
+4. Di pengaturan build, isi **Publish directory** = `public` dan **Build command** dikosongkan (tidak ada perintah build). Nilai ini biasanya sudah terbaca dari `netlify.toml`; pastikan tetap `public`.
+5. Klik **Deploy site** dan tunggu deploy pertama selesai. Alamat situs muncul di halaman itu.
+6. Setelah tersambung, setiap push ke `main` (atau merge ke `main`) otomatis di-deploy ke Netlify dan langsung tayang. Tidak perlu mengunggah ulang secara manual.
+
+**Jangan memakai cara seret folder (drag and drop / Netlify Drop).** Cara itu hanya mengunggah berkas statis; Edge Function `/mobil/:id` (folder `netlify/edge-functions/`) tidak ikut berjalan, sehingga pratinjau kartu WhatsApp tidak tersedia. Pakai sambungan repo GitHub di atas (atau `netlify-cli` di bawah).
+
+### Pilihan lain: netlify-cli
+
+Cara ini perlu Node.js 22.13 atau lebih baru. Dari folder proyek:
 
 ```powershell
 npx netlify-cli login
@@ -181,13 +193,15 @@ npx netlify-cli deploy --prod
 
 - `login` membuka browser untuk masuk ke akun Netlify.
 - `init` menghubungkan folder ini ke sebuah situs. Pilih **Create & configure a new site**, lalu terima nilai bawaan. Folder publikasi sudah diatur oleh `netlify.toml` (`publish = "public"`), jadi jangan diubah.
-- `deploy --prod` mengunggah isi `public/` dan menerbitkannya. Alamat situs muncul di akhir proses.
+- `deploy --prod` mengunggah proyek (termasuk `netlify.toml` dan `netlify/edge-functions/`) dan menerbitkannya. Alamat situs muncul di akhir proses.
 
-`netlify.toml` sudah mengatur dua hal: folder publikasi (`public`) dan header keamanan, termasuk `Cache-Control: public, max-age=0, must-revalidate` untuk `/config.js`. Jangan menghapus atau mengganti nama file itu.
+`netlify.toml` sudah mengatur folder publikasi (`public`), header keamanan umum, dan CSP per halaman (`/`, `/index.html`, `/detail.html`, `/admin.html`, `/404.html`, `/mobil/*`) dengan host Supabase persis seperti di `public/config.js`, termasuk `Cache-Control: public, max-age=0, must-revalidate` untuk `/config.js`. Folder `netlify/edge-functions/` berisi fungsi pratinjau `/mobil/:id` untuk kartu WhatsApp; ikut ter-deploy otomatis, baik lewat GitHub maupun `netlify-cli`. Jangan menghapus atau mengganti nama file dan folder itu.
+
+Bila `SUPABASE_URL` di `public/config.js` diganti ke project Supabase lain, host lama di CSP `netlify.toml` juga harus diganti (tiga tempat CSP beranda/detail/admin ditambah `/mobil/*`) lalu deploy ulang, karena CSP hanya mengizinkan host proyek yang tertulis persis di sana.
 
 ## 9. Mengganti nomor WA atau akun sosial media
 
-Hanya perlu mengubah `public/config.js`, lalu deploy ulang:
+Hanya perlu mengubah `public/config.js`, lalu deploy ulang. Bila situs tersambung lewat GitHub (cara utama bab 8), commit dan push perubahan itu ke `main`; Netlify otomatis men-deploy dan menayangkannya. Alternatif dengan `netlify-cli`:
 
 ```powershell
 npx netlify-cli deploy --prod
@@ -215,7 +229,9 @@ Kalau perubahan tidak langsung terlihat, tunggu satu menit lalu muat ulang paksa
 | Foto yang sudah dihapus masih terbuka sesaat | Foto diunggah dengan `cacheControl` satu tahun, jadi browser/CDN bisa masih menyajikan salinan lama sesaat setelah objek dihapus. Pengamatan uji pemilik 2026-12-21: cek langsung sesudah hapus mengembalikan status=200, beberapa menit kemudian objek tidak ada di menu Storage dan URL publik 404 NoSuchKey. Jangan menyimpulkan hapus gagal dari satu cek langsung; muat ulang tanpa cache bila perlu. |
 | Perubahan `config.js` tidak terlihat | Cache browser. File ini disetel `max-age=0, must-revalidate` (selalu meminta versi terbaru) di `netlify.toml`, jadi perubahan biasanya langsung terlihat tanpa perlu hapus cache. Kalau masih terlihat versi lama, muat ulang paksa dengan `Ctrl+F5`. |
 | Daftar mobil tidak muncul, halaman kosong | `SUPABASE_URL` atau `SUPABASE_KEY` salah, atau tabel `mobil` masih kosong. Periksa bab 6, lalu isi satu data percobaan. |
-| Halaman tampil tanpa gambar atau gaya | Folder publikasi salah. Pastikan deploy dari `public/` seperti diatur `netlify.toml`. |
+| Halaman tampil tanpa gambar atau gaya | Publish directory di Netlify salah. Pastikan bernilai `public` seperti diatur `netlify.toml`. |
+| Tautan `/mobil/<id>` menampilkan 404 atau 503 | 404 berarti id tidak sah atau mobil tidak ada di tabel `mobil`. 503 berarti fungsi pratinjau gagal membaca `public/config.js` (config masih contoh/rusak) atau gagal menghubungi Supabase; periksa bab 6 lalu coba lagi. Pratinjau hanya untuk kartu WhatsApp; pengunjung tetap diarahkan ke `/detail.html?id=<id>`. |
+| Pratinjau `/mobil/<id>` tidak muncul di Netlify | Pastikan situs di-deploy lewat repo GitHub atau `netlify-cli` (bukan seret folder/drag and drop, yang tidak menjalankan Edge Function), folder `netlify/edge-functions/mobil.js` ada di repo, dan `netlify.toml` tidak diubah. Edge Function hanya berjalan di Netlify, tidak di server statis biasa. |
 
 ## 11. Status fitur versi ini
 
@@ -230,12 +246,14 @@ Sudah ada:
 - Aturan RLS tulis mensyaratkan sesi aal2 pada tabel `mobil` dan bucket `foto`: `supabase/03-aal2.sql` sudah dijalankan pemilik pada 2026-12-18 dan diverifikasi lewat `pg_policies` (policy "admin kelola" dan "admin kelola foto" mensyaratkan aal2 di `using` dan `with check`; "semua bisa lihat" tidak berubah).
 - Pengelolaan foto mobil (3b): ada di kode (pilih JPG/PNG, validasi, perkecil ke JPEG maks 1200 px/≤2 MB tanpa EXIF/GPS, unggah berurutan dengan nama acak, urutkan dengan foto pertama sebagai sampul, hapus; maks 30 foto) dan lulus uji tiruan. Diuji pemilik dengan Supabase asli 2026-12-21: tambah mobil dengan foto berhasil (objek acak di bucket, kartu "1 foto"); pratinjau di form Edit berlabel sampul; ubah dengan menambah foto dan menghapus foto lama berhasil (objek lama hilang, objek baru ada); batal di konfirmasi hapus mobil berhasil (kartu tetap ada, bucket tidak berubah); hapus sungguhan berhasil (bucket kosong); urutan foto dengan tombol maju/mundur berhasil (label sampul berpindah, urutan tersimpan saat Edit dibuka lagi); foto vertikal dari HP berhasil (pratinjau tegak), ukuran objek di Storage tidak diperiksa; berkas teks bernama `.jpg` ditolak lewat isinya. Unggah memakai `cacheControl` satu tahun. Blok AAL2: unggah 200, baca 200 cocok=true, hapus 200; cek langsung sesudah hapus masih 200 (diharapkan 404), beberapa menit kemudian objek tidak ada di Storage dan URL publik 404. Blok AAL1: unggah ditolak status=400 kode=AccessDenied, tanpa objek tersisa. Temuan kegunaan (pesan penolakan di atas panel): setelah perbaikan dipindah ke `#foto-status` di bawah input foto, uji ulang pemilik 2026-12-21 dengan muat ulang paksa dan aset `?v=3b2` memastikan berkas teks bernama `.jpg` pada form yang tergulir ke bagian foto ditolak dengan pesan merah tepat di bawah input foto, terlihat tanpa menggulir ke atas (penyebab percobaan pertama belum dipastikan; dugaan: cache aset lama). Butir 3b sudah dicentang; sisa butir uji dan verifikasi teknis tetap tercatat di bawah. Panduan ujinya ada di `docs/UJI-3B.md`.
 
+- Halaman detail mobil dan galeri (tugas 6): sudah diuji pemilik 2026-12-25 dengan Supabase asli; pesan WhatsApp kini memuat tautan `/mobil/<id>`.
+- Pratinjau `/mobil/:id` dan header keamanan/CSP per halaman (tugas 7): kode ada di cabang `tugas-7` (Edge Function `netlify/edge-functions/mobil.js` + `netlify.toml`) dan lulus uji lokal tiruan Chrome headless. Diuji pemilik 2026-12-25 di localhost: pratinjau pesan WA detail memuat `/mobil/15`. Halaman `/mobil/:id` dan header/CSP belum diuji di Netlify.
+
 Belum ada:
 
-- Halaman beranda sebenarnya (masih kerangka sementara, dan sengaja `noindex`).
 - Penolakan server saat menghapus faktor aktif terakhir belum diuji (saat ini dicegah di klien).
 - Sisa uji pemilik 3b yang belum diuji: PDF yang diganti nama menjadi `.jpg`, batas 30 foto, dan foto besar (perkecilan lebih dari satu tahap). Belum diverifikasi teknis: header CSP Netlify, bfcache (`pageshow` persisted), dan pembaca layar nyata. Berkas ZIP belum didukung (hanya JPG/PNG).
-- Halaman detail dan pratinjau `/mobil/:id`.
+- Uji nyata di Netlify: routing Edge Function `/mobil/:id`, pratinjau kartu WhatsApp, header/CSP nyata (termasuk pita beranda, unggah/perkecil foto admin, dan QR authenticator di bawah CSP Netlify), dan uji di HP.
 - Hosting produksi dengan domain sendiri.
 
 Urutan pengerjaannya ada di `docs/PROGRES.md`. Jangan menganggap website sudah siap dibagikan ke pembeli sebelum tugas 4 sampai 8 selesai.
