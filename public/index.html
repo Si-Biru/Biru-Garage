@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/dasar.css">
-  <link rel="stylesheet" href="/css/beranda.css?v=5a">
+  <link rel="stylesheet" href="/css/beranda.css?v=6a">
 </head>
 <body>
   <a class="lewati" href="#utama">Lewati ke isi</a>
@@ -41,6 +41,7 @@
       </div>
 
       <div class="hero-unit" id="hero-unit" hidden>
+        <a class="tautan-tutup" id="hero-tautan" href="#" hidden></a>
         <div class="bingkai-foto" id="hero-foto"></div>
         <div class="hero-label">
           <div class="hero-label-nama" id="hero-nama"></div>
@@ -124,7 +125,10 @@
 
     <section class="wadah" id="baru" aria-labelledby="judul-baru" hidden>
       <div class="feature">
-        <div class="bingkai-foto" id="baru-foto"></div>
+        <div class="feature-foto">
+          <a class="tautan-tutup" id="baru-foto-tautan" href="#" hidden></a>
+          <div class="bingkai-foto" id="baru-foto"></div>
+        </div>
         <div class="feature-isi">
           <span class="label-baru">BARU DIPOSTING</span>
           <h2 id="judul-baru">Unit terbaru</h2>
@@ -233,6 +237,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.min.js" integrity="sha384-JBR+x8blGwjDRO63aHCGiZMD4VNiTR4ZUGA+N6ZKLf3zNt1fK8IBpcgPaMrxqWBp" crossorigin="anonymous"></script>
   <script src="/config.js"></script>
-  <script src="/js/beranda.js?v=5b"></script>
+  <script src="/js/beranda.js?v=6a"></script>
 </body>
 </html>

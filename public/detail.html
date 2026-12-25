@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Detail mobil | Biru Garage</title>
+  <meta name="description" content="Lihat detail, galeri foto, dan spesifikasi mobil di Biru Garage, lalu tanya admin lewat WhatsApp.">
+  <meta name="theme-color" content="#0B1230">
+  <link rel="icon" href="/aset/logo-ikon.svg">
+  <link rel="apple-touch-icon" href="/aset/logo-profil.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/dasar.css">
+  <link rel="stylesheet" href="/css/detail.css?v=7a">
+</head>
+<body>
+  <a class="lewati" href="#utama">Lewati ke isi</a>
+
+  <header class="kepala-detail">
+    <div class="wadah kepala-detail-isi">
+      <a class="logo" href="/" aria-label="Biru Garage, kembali ke beranda">BIRU<b>/</b>GARAGE</a>
+      <a class="tombol tombol-kembali" href="/#stok">Kembali ke stok</a>
+    </div>
+  </header>
+
+  <main class="wadah detail-utama" id="utama">
+    <p class="status-detail" id="status-detail" role="status" aria-live="polite" aria-atomic="true">Memuat detail mobil…</p>
+
+    <div class="kerangka-detail" id="kerangka-detail" aria-hidden="true">
+      <div class="kerangka-detail-foto"></div>
+      <div class="kerangka-detail-info"></div>
+    </div>
+
+    <div class="kotak-detail-galat" id="galat-detail" tabindex="-1" hidden>
+      <p id="teks-galat-detail"></p>
+      <div class="aksi-galat-detail">
+        <button class="tombol" type="button" id="coba-lagi" hidden>Coba lagi</button>
+        <a class="tautan-kembali" href="/#stok">Kembali ke stok</a>
+      </div>
+    </div>
+
+    <div class="detail-grid" id="detail-isi" hidden>
+      <section class="galeri" id="galeri" aria-label="Galeri foto mobil">
+        <div class="galeri-atas">
+          <div class="galeri-panggung" id="galeri-panggung">
+            <div class="galeri-tahun" id="galeri-tahun" aria-hidden="true"></div>
+            <span class="galeri-lencana" id="galeri-lencana" hidden>Terjual</span>
+            <span class="galeri-hitung" id="galeri-hitung" hidden></span>
+            <div class="galeri-bingkai" id="galeri-bingkai"></div>
+          </div>
+          <div class="galeri-kontrol" id="galeri-kontrol" hidden>
+            <button class="kontrol-foto" type="button" id="foto-sebelumnya" aria-label="Foto sebelumnya">‹</button>
+            <button class="kontrol-foto" type="button" id="perbesar-foto">Perbesar</button>
+            <button class="kontrol-foto" type="button" id="foto-berikutnya" aria-label="Foto berikutnya">›</button>
+          </div>
+        </div>
+        <div class="galeri-thumb" id="galeri-thumb" role="group" aria-label="Pilih foto" hidden></div>
+      </section>
+
+      <section class="kotak-info" aria-labelledby="judul-mobil">
+        <h1 id="judul-mobil"></h1>
+        <p class="harga-detail" id="harga-mobil"></p>
+
+        <div class="wa-detail" id="wa-detail" hidden>
+          <a class="wa-detail-tombol" id="wa-mobil" href="#">Tanya mobil ini di WhatsApp</a>
+          <p class="pratinjau-wa" id="pratinjau-wa"></p>
+        </div>
+        <p class="catatan-terjual" id="catatan-terjual" hidden>Unit ini sudah terjual.</p>
+
+        <dl class="spesifikasi-detail" id="spesifikasi-detail"></dl>
+
+        <div class="catatan-detail">
+          <h2>Catatan unit</h2>
+          <p id="catatan-mobil"></p>
+        </div>
+      </section>
+    </div>
+
+    <noscript>
+      <p class="kotak-detail-galat">Aktifkan JavaScript untuk melihat detail mobil, atau hubungi admin lewat WhatsApp.</p>
+    </noscript>
+  </main>
+
+  <dialog class="dialog-foto" id="dialog-foto" aria-labelledby="dialog-judul">
+    <div class="dialog-isi">
+      <div class="dialog-kepala">
+        <h2 id="dialog-judul">Foto mobil</h2>
+        <button class="dialog-tutup" type="button" id="tutup-dialog" aria-label="Tutup foto">×</button>
+      </div>
+      <div class="dialog-panggung" id="dialog-panggung"></div>
+      <div class="dialog-kontrol">
+        <button class="kontrol-foto" type="button" id="dialog-sebelumnya" aria-label="Foto sebelumnya">‹</button>
+        <span class="dialog-hitung" id="dialog-hitung"></span>
+        <button class="kontrol-foto" type="button" id="dialog-berikutnya" aria-label="Foto berikutnya">›</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.min.js" integrity="sha384-JBR+x8blGwjDRO63aHCGiZMD4VNiTR4ZUGA+N6ZKLf3zNt1fK8IBpcgPaMrxqWBp" crossorigin="anonymous"></script>
+  <script src="/config.js"></script>
+  <script src="/js/detail.js?v=6a"></script>
+</body>
+</html>

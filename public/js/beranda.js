@@ -18,6 +18,7 @@
   let timerStatus = null;
 
   const TUNDA_STATUS = 300; /* ms saat mengetik */
+  const BATAS_MUAT_FOTO = 12000; /* ms; setelah ini tawarkan coba lagi tanpa membuang gambar */
   const KECEPATAN_PITA = 55; /* px per detik */
   const LEBAR_PITA_CADANGAN = 1280;
   const SALINAN_PITA_CADANGAN = 8;
@@ -104,32 +105,131 @@
     return kotak;
   }
 
-  function isiBingkai(bingkai, mobil, prioritas) {
-    const nama = teks(mobil && mobil.nama).trim() || "Mobil";
+  function urlFotoUlang(url, percobaan) {
+    if (!url || !(percobaan > 0)) return url;
+    return url + (url.indexOf("?") === -1 ? "?" : "&") + "ulang=" + percobaan;
+  }
+
+  function idSah(mobil) {
+    const id = teks(mobil && mobil.id).trim();
+    return /^[0-9]+$/.test(id) ? id : "";
+  }
+
+  function setTautanDetail(tautan, mobil) {
+    if (!tautan) return;
+    const id = idSah(mobil);
+    const nama = (teks(mobil && mobil.nama).trim() || "Mobil") + (teks(mobil && mobil.tahun).trim() ? " " + teks(mobil && mobil.tahun).trim() : "");
+    if (!id) {
+      tautan.hidden = true;
+      tautan.removeAttribute("href");
+      tautan.removeAttribute("aria-label");
+      return;
+    }
+    tautan.hidden = false;
+    tautan.href = "/detail.html?id=" + id;
+    tautan.setAttribute("aria-label", "Lihat detail " + nama);
+  }
+
+  function tampilGagalFoto(bingkai, urlDasar, nama, percobaan, prioritas) {
+    bingkai.removeAttribute("aria-busy");
+    if (bingkai.querySelector(".foto-lapisan.foto-galat")) return;
+    const lap = document.createElement("div");
+    lap.className = "foto-lapisan foto-galat";
+    const pesan = document.createElement("span");
+    pesan.className = "foto-status-teks";
+    pesan.setAttribute("role", "alert");
+    pesan.textContent = "Foto gagal dimuat";
+    const tombol = document.createElement("button");
+    tombol.type = "button";
+    tombol.className = "tombol-coba-foto";
+    tombol.textContent = "Coba lagi";
+    tombol.addEventListener("click", function () {
+      muatFotoBingkai(bingkai, urlDasar, nama, percobaan + 1, prioritas);
+    });
+    lap.append(pesan, tombol);
+    bingkai.append(lap);
+  }
+
+  function muatFotoBingkai(bingkai, urlDasar, nama, percobaan, prioritas) {
+    const token = (bingkai.__fotoToken || 0) + 1;
+    bingkai.__fotoToken = token;
+    function masih() { return bingkai.__fotoToken === token; }
+
     bingkai.replaceChildren();
-
-    const path = fotoPertama(mobil && mobil.foto);
-    if (!path) {
-      bingkai.append(placeholderFoto(nama));
-      return;
-    }
-
-    const url = urlFoto(path);
-    if (!url) {
-      bingkai.append(placeholderFoto(nama));
-      return;
-    }
+    bingkai.setAttribute("aria-busy", "true");
 
     const gambar = document.createElement("img");
     gambar.className = "foto-mobil-gambar";
     gambar.alt = "Foto " + nama;
     gambar.loading = prioritas ? "eager" : "lazy";
     gambar.decoding = "async";
-    gambar.src = url;
-    gambar.addEventListener("error", function () {
-      gambar.replaceWith(placeholderFoto(nama));
-    }, { once: true });
-    bingkai.append(gambar);
+
+    const lapisan = document.createElement("div");
+    lapisan.className = "foto-lapisan foto-memuat";
+    const pesan = document.createElement("span");
+    pesan.className = "foto-status-teks";
+    pesan.setAttribute("role", "status");
+    pesan.textContent = "Memuat foto...";
+    lapisan.append(pesan);
+
+    let selesai = false;
+    let timer = null;
+
+    function bersih() {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }
+
+    function siap() {
+      if (selesai || !masih()) return;
+      selesai = true;
+      bersih();
+      gambar.classList.add("foto-siap");
+      bingkai.removeAttribute("aria-busy");
+      const semuaLapisan = bingkai.querySelectorAll(".foto-lapisan");
+      for (let i = 0; i < semuaLapisan.length; i += 1) semuaLapisan[i].remove();
+    }
+
+    function gagal() {
+      if (selesai || !masih()) return;
+      selesai = true;
+      bersih();
+      if (gambar.parentNode === bingkai) gambar.remove();
+      if (lapisan.parentNode === bingkai) lapisan.remove();
+      tampilGagalFoto(bingkai, urlDasar, nama, percobaan, prioritas);
+    }
+
+    function lambat() {
+      if (selesai || !masih()) return;
+      /* Gambar tetap dibiarkan dimuat; coba lagi hanya ditawarkan. */
+      bingkai.removeAttribute("aria-busy");
+      if (lapisan.parentNode === bingkai) lapisan.remove();
+      tampilGagalFoto(bingkai, urlDasar, nama, percobaan, prioritas);
+    }
+
+    gambar.addEventListener("load", siap);
+    gambar.addEventListener("error", gagal);
+    bingkai.append(gambar, lapisan);
+    timer = setTimeout(lambat, BATAS_MUAT_FOTO);
+    gambar.src = urlFotoUlang(urlDasar, percobaan);
+    if (gambar.complete && gambar.naturalWidth > 0) siap();
+  }
+
+  function isiBingkai(bingkai, mobil, prioritas) {
+    const nama = teks(mobil && mobil.nama).trim() || "Mobil";
+    bingkai.__fotoToken = (bingkai.__fotoToken || 0) + 1;
+    bingkai.replaceChildren();
+    bingkai.removeAttribute("aria-busy");
+
+    const path = fotoPertama(mobil && mobil.foto);
+    const url = path ? urlFoto(path) : "";
+    if (!url) {
+      bingkai.append(placeholderFoto(nama));
+      return;
+    }
+    muatFotoBingkai(bingkai, url, nama, 0, prioritas);
   }
 
   function buatBingkai(mobil, prioritas) {
@@ -158,17 +258,30 @@
     tahun.setAttribute("aria-hidden", "true");
     tahun.textContent = teks(mobil.tahun);
 
+    const tautanFoto = document.createElement("a");
+    tautanFoto.className = "tautan-tutup";
+    setTautanDetail(tautanFoto, mobil);
+
     const lencana = document.createElement("span");
     lencana.className = "lencana" + (mobil.terjual ? " lencana-terjual" : "");
     lencana.textContent = mobil.terjual ? "Terjual" : (teks(mobil.transmisi) || "Mobil");
 
-    foto.append(tahun, buatBingkai(mobil, false), lencana);
+    foto.append(tahun, tautanFoto, buatBingkai(mobil, false), lencana);
 
     const info = document.createElement("div");
     info.className = "info-kartu";
 
     const nama = document.createElement("h3");
-    nama.textContent = teks(mobil.nama).trim() || "Mobil";
+    const namaTeks = teks(mobil.nama).trim() || "Mobil";
+    const id = idSah(mobil);
+    if (id) {
+      const tautanNama = document.createElement("a");
+      tautanNama.href = "/detail.html?id=" + id;
+      tautanNama.textContent = namaTeks;
+      nama.append(tautanNama);
+    } else {
+      nama.textContent = namaTeks;
+    }
 
     const pil = document.createElement("div");
     pil.className = "pil-baris";
@@ -183,13 +296,16 @@
     harga.className = "harga";
     harga.textContent = formatHarga(mobil.harga);
 
-    const tautanWa = document.createElement("a");
-    tautanWa.className = "tombol-kartu";
-    tautanWa.textContent = "Tanya lewat WhatsApp";
-    tautanWa.setAttribute("aria-label", "Tanya " + nama.textContent + " lewat WhatsApp");
-    setTautanWa(tautanWa, pesanWaMobil(mobil));
+    hargaBaris.append(harga);
+    if (!mobil.terjual) {
+      const tautanWa = document.createElement("a");
+      tautanWa.className = "tombol-kartu";
+      tautanWa.textContent = "Tanya lewat WhatsApp";
+      tautanWa.setAttribute("aria-label", "Tanya " + namaTeks + " lewat WhatsApp");
+      setTautanWa(tautanWa, pesanWaMobil(mobil));
+      hargaBaris.append(tautanWa);
+    }
 
-    hargaBaris.append(harga, tautanWa);
     info.append(nama, pil, hargaBaris);
     kartu.append(foto, info);
     return kartu;
@@ -198,13 +314,16 @@
   function isiHero(mobil) {
     const unit = $("hero-unit");
     const kosong = $("hero-kosong");
+    const tautan = $("hero-tautan");
     if (!mobil) {
       unit.hidden = true;
       kosong.hidden = false;
+      setTautanDetail(tautan, null);
       return;
     }
     unit.hidden = false;
     kosong.hidden = true;
+    setTautanDetail(tautan, mobil);
     isiBingkai($("hero-foto"), mobil, true);
     $("hero-nama").textContent = (teks(mobil.nama).trim() + " " + teks(mobil.tahun)).trim();
     $("hero-harga").textContent = formatHarga(mobil.harga);
@@ -214,11 +333,26 @@
     const bagian = $("baru");
     if (!mobil) {
       bagian.hidden = true;
+      setTautanDetail($("baru-foto-tautan"), null);
+      $("baru-wa").hidden = true;
+      $("baru-wa").removeAttribute("href");
       return;
     }
     bagian.hidden = false;
+    setTautanDetail($("baru-foto-tautan"), mobil);
     isiBingkai($("baru-foto"), mobil, true);
-    $("judul-baru").textContent = (teks(mobil.nama).trim() + " " + teks(mobil.tahun)).trim();
+
+    const judul = $("judul-baru");
+    const teksJudul = (teks(mobil.nama).trim() + " " + teks(mobil.tahun)).trim();
+    const id = idSah(mobil);
+    if (id) {
+      const tautanJudul = document.createElement("a");
+      tautanJudul.href = "/detail.html?id=" + id;
+      tautanJudul.textContent = teksJudul;
+      judul.replaceChildren(tautanJudul);
+    } else {
+      judul.textContent = teksJudul;
+    }
 
     const daftar = $("baru-spesifikasi");
     daftar.replaceChildren();
@@ -237,7 +371,13 @@
       daftar.append(kotak);
     });
 
-    setTautanWa($("baru-wa"), pesanWaMobil(mobil));
+    const tautanWa = $("baru-wa");
+    if (mobil.terjual) {
+      tautanWa.hidden = true;
+      tautanWa.removeAttribute("href");
+    } else {
+      setTautanWa(tautanWa, pesanWaMobil(mobil));
+    }
   }
 
   function aturUlangPita() {
