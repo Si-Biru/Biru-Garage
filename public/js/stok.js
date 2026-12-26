@@ -25,6 +25,7 @@
   const KOLOM = "id,nama,merek,tahun,harga,km,transmisi,bbm,warna,pajak_aktif,catatan,foto,terjual,dibuat";
   const PESAN_SIBUK = "Masih ada proses lain. Tunggu sebentar, lalu coba lagi.";
   const PESAN_BERSIH_GAGAL = "Sebagian foto yang baru diunggah gagal dibersihkan dari penyimpanan. Hapus objeknya manual lewat Supabase > Storage > bucket foto.";
+  const PESAN_TEMPEL_HARGA = "Tempelan harga ditolak. Gunakan angka bulat tanpa desimal, minus, atau satuan.";
 
   function kelompokRibuan(teks) {
     return teks.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -49,6 +50,210 @@
   function teksHarga(nilai) {
     if (nilai === null || nilai === undefined || nilai === "") return "Harga belum diisi";
     return "Rp " + formatAngka(nilai);
+  }
+
+  /* ---------- Input harga bertitik (teks, tanpa Number) ---------- */
+
+  function hitungDigit(teks) {
+    let jumlah = 0;
+    for (let i = 0; i < teks.length; i++) {
+      const kode = teks.charCodeAt(i);
+      if (kode >= 48 && kode <= 57) jumlah++;
+    }
+    return jumlah;
+  }
+
+  function posisiSetelahDigit(teks, jumlah) {
+    if (jumlah <= 0) return 0;
+    let terhitung = 0;
+    for (let i = 0; i < teks.length; i++) {
+      const kode = teks.charCodeAt(i);
+      if (kode >= 48 && kode <= 57) {
+        terhitung++;
+        if (terhitung >= jumlah) return i + 1;
+      }
+    }
+    return teks.length;
+  }
+
+  function digitHarga(teks) {
+    return String(teks === null || teks === undefined ? "" : teks)
+      .replace(/\D+/g, "")
+      .replace(/^0+(?=\d)/, "");
+  }
+
+  function aturNilaiHarga(kontrol, digit, digitKiri) {
+    const teks = kelompokRibuan(digit);
+    kontrol.value = teks;
+    if (document.activeElement !== kontrol || typeof kontrol.setSelectionRange !== "function") return;
+    const pos = posisiSetelahDigit(teks, digitKiri);
+    try {
+      kontrol.setSelectionRange(pos, pos);
+    } catch (galat) {
+      // Kolom tetap berisi format benar walau browser menolak memindah kursor.
+    }
+  }
+
+  function formatHargaDariMentah(kontrol, mentah, posisiKursor) {
+    const teks = typeof mentah === "string" ? mentah : "";
+    const pos = typeof posisiKursor === "number" && isFinite(posisiKursor)
+      ? Math.max(0, Math.min(teks.length, Math.floor(posisiKursor)))
+      : teks.length;
+    const digit = digitHarga(teks);
+    let digitKiri = hitungDigit(teks.slice(0, pos));
+    if (digitKiri > digit.length) digitKiri = digit.length;
+    aturNilaiHarga(kontrol, digit, digitKiri);
+  }
+
+  function formatHargaKontrol(kontrol) {
+    const mentah = typeof kontrol.value === "string" ? kontrol.value : "";
+    const posisi = typeof kontrol.selectionStart === "number" ? kontrol.selectionStart : mentah.length;
+    formatHargaDariMentah(kontrol, mentah, posisi);
+  }
+
+  /* Harga dari database ditampilkan bertitik sebagai teks; tidak lewat Number. */
+  function formatHargaNilai(nilai) {
+    if (nilai === null || nilai === undefined || nilai === "") return "";
+    const teks = String(nilai).trim();
+    if (!/^\d+$/.test(teks)) return teks;
+    return kelompokRibuan(teks.replace(/^0+(?=\d)/, ""));
+  }
+
+  function tampilGalatHarga(pesan) {
+    const kotak = D.el("harga-galat");
+    if (!kotak) {
+      D.pesanGalat(pesan);
+      return;
+    }
+    kotak.textContent = pesan;
+    kotak.hidden = false;
+  }
+
+  function sembunyikanGalatHarga() {
+    const kotak = D.el("harga-galat");
+    if (!kotak) return;
+    kotak.textContent = "";
+    kotak.hidden = true;
+  }
+
+  function hapusDigitDiHarga(kontrol, posisi, arah) {
+    const nilai = typeof kontrol.value === "string" ? kontrol.value : "";
+    const digit = digitHarga(nilai);
+    const digitKiri = hitungDigit(nilai.slice(0, posisi));
+    if (arah < 0) {
+      if (digitKiri <= 0) return;
+      aturNilaiHarga(kontrol, digit.slice(0, digitKiri - 1) + digit.slice(digitKiri), digitKiri - 1);
+    } else {
+      if (digitKiri >= digit.length) return;
+      aturNilaiHarga(kontrol, digit.slice(0, digitKiri) + digit.slice(digitKiri + 1), digitKiri);
+    }
+  }
+
+  /* Titik hanya tampilan: Backspace di kanan titik dan Delete di kiri titik
+     langsung menghapus digit di sebelahnya supaya kursor tidak macet. */
+  function hapusDiTitikHarga(kontrol, arah) {
+    if (typeof kontrol.selectionStart !== "number" || kontrol.selectionStart !== kontrol.selectionEnd) return false;
+    const nilai = typeof kontrol.value === "string" ? kontrol.value : "";
+    const posisi = kontrol.selectionStart;
+    if (arah === "mundur") {
+      if (posisi <= 0 || nilai.charAt(posisi - 1) !== ".") return false;
+      sembunyikanGalatHarga();
+      hapusDigitDiHarga(kontrol, posisi, -1);
+      return true;
+    }
+    if (posisi >= nilai.length || nilai.charAt(posisi) !== ".") return false;
+    sembunyikanGalatHarga();
+    hapusDigitDiHarga(kontrol, posisi, 1);
+    return true;
+  }
+
+  function tanganiTombolHarga(kejadian) {
+    if (!kejadian || kejadian.defaultPrevented) return;
+    if (kejadian.ctrlKey || kejadian.metaKey || kejadian.altKey) return;
+    const kontrol = kejadian.currentTarget;
+    if (!kontrol) return;
+    if (kejadian.key === "Backspace") {
+      if (hapusDiTitikHarga(kontrol, "mundur")) kejadian.preventDefault();
+    } else if (kejadian.key === "Delete") {
+      if (hapusDiTitikHarga(kontrol, "maju")) kejadian.preventDefault();
+    }
+  }
+
+  function tanganiSebelumInputHarga(kejadian) {
+    if (!kejadian || kejadian.defaultPrevented) return;
+    const kontrol = kejadian.currentTarget;
+    if (!kontrol || typeof kejadian.inputType !== "string") return;
+    if (kejadian.inputType === "deleteContentBackward") {
+      if (hapusDiTitikHarga(kontrol, "mundur")) kejadian.preventDefault();
+    } else if (kejadian.inputType === "deleteContentForward") {
+      if (hapusDiTitikHarga(kontrol, "maju")) kejadian.preventDefault();
+    }
+  }
+
+  function tanganiInputHarga(kejadian) {
+    if (kejadian && kejadian.isComposing) return;
+    const kontrol = kejadian ? kejadian.currentTarget : null;
+    if (!kontrol) return;
+    sembunyikanGalatHarga();
+    formatHargaKontrol(kontrol);
+  }
+
+  /* Tempelan harga: ekor ",-" atau ",00" dibuang dulu; desimal lain, minus,
+     dan satuan (jt/juta atau huruf lain) ditolak tanpa mengubah isi kolom. */
+  function analisisTempelHarga(teks) {
+    let s = String(teks === null || teks === undefined ? "" : teks).replace(/\u00a0/g, " ").trim();
+    if (/,-$/.test(s)) s = s.slice(0, -2).trim();
+    else s = s.replace(/,\s*00$/, "").trim();
+    if (s === "") return { sah: false, digit: "" };
+    if (/[-\u2212]/.test(s)) return { sah: false, digit: "" };
+    s = s.replace(/^rp\.?\s*/i, "");
+    if (/[a-zA-Z]/.test(s) || s.indexOf(",") !== -1) return { sah: false, digit: "" };
+    const inti = s.replace(/\s+/g, "");
+    if (!/^\d+$/.test(inti) && !/^\d{1,3}(?:\.\d{3})+$/.test(inti)) return { sah: false, digit: "" };
+    const digit = inti.replace(/\./g, "").replace(/^0+(?=\d)/, "");
+    if (digit === "") return { sah: false, digit: "" };
+    return { sah: true, digit: digit };
+  }
+
+  function bacaTeksTransfer(data) {
+    if (!data || typeof data.getData !== "function") return "";
+    try {
+      return data.getData("text/plain") || data.getData("text") || "";
+    } catch (galat) {
+      return "";
+    }
+  }
+
+  function terapkanTeksHargaLuar(kontrol, teks) {
+    const hasil = analisisTempelHarga(teks);
+    if (!hasil.sah) {
+      tampilGalatHarga(PESAN_TEMPEL_HARGA);
+      return;
+    }
+    sembunyikanGalatHarga();
+    const nilai = typeof kontrol.value === "string" ? kontrol.value : "";
+    const awal = typeof kontrol.selectionStart === "number" ? kontrol.selectionStart : nilai.length;
+    const akhir = typeof kontrol.selectionEnd === "number" ? kontrol.selectionEnd : nilai.length;
+    const mentahBaru = nilai.slice(0, awal) + hasil.digit + nilai.slice(akhir);
+    formatHargaDariMentah(kontrol, mentahBaru, awal + hasil.digit.length);
+  }
+
+  function tanganiTempelHarga(kejadian) {
+    const kontrol = kejadian && kejadian.currentTarget;
+    if (!kontrol) return;
+    const teks = bacaTeksTransfer(kejadian.clipboardData || window.clipboardData);
+    if (teks === "") return;
+    if (typeof kejadian.preventDefault === "function") kejadian.preventDefault();
+    terapkanTeksHargaLuar(kontrol, teks);
+  }
+
+  function tanganiJatuhHarga(kejadian) {
+    const kontrol = kejadian && kejadian.currentTarget;
+    if (!kontrol) return;
+    const teks = bacaTeksTransfer(kejadian.dataTransfer);
+    if (teks === "") return;
+    if (typeof kejadian.preventDefault === "function") kejadian.preventDefault();
+    terapkanTeksHargaLuar(kontrol, teks);
   }
 
   function teksPajak(nilai) {
@@ -260,6 +465,7 @@
 
   function kembaliKeStok() {
     idAktif = null;
+    sembunyikanGalatHarga();
     resetFoto();
     tampilkanStok();
     fokusJudulStok();
@@ -274,6 +480,7 @@
     idAktif = null;
     const form = D.el("form-mobil-isi");
     if (form && typeof form.reset === "function") form.reset();
+    sembunyikanGalatHarga();
     resetFoto();
     aturSibukForm(sibuk);
     const judul = D.el("judul-form");
@@ -291,10 +498,11 @@
     }
     if (!baris) return;
     idAktif = baris.id;
+    sembunyikanGalatHarga();
     isiKontrol("nama", teksAtauKosong(baris.nama));
     isiKontrol("merek", teksAtauKosong(baris.merek));
     isiKontrol("tahun", teksAtauKosong(baris.tahun));
-    isiKontrol("harga", teksAtauKosong(baris.harga));
+    isiKontrol("harga", formatHargaNilai(baris.harga));
     isiKontrol("km", teksAtauKosong(baris.km));
     isiKontrol("warna", teksAtauKosong(baris.warna));
     isiKontrol("transmisi", teksAtauKosong(baris.transmisi));
@@ -663,10 +871,13 @@
     }
 
     const hargaTeks = nilaiForm("harga");
-    if (!/^\d+$/.test(hargaTeks)) {
+    let hargaDigit = "";
+    if (/^\d+$/.test(hargaTeks)) hargaDigit = hargaTeks;
+    else if (/^\d{1,3}(?:\.\d{3})+$/.test(hargaTeks)) hargaDigit = hargaTeks.replace(/\./g, "");
+    if (!/^\d+$/.test(hargaDigit)) {
       return galatIsian("Harga harus angka bulat lebih dari 0.", "harga");
     }
-    const harga = Number(hargaTeks);
+    const harga = Number(hargaDigit);
     if (!Number.isSafeInteger(harga) || harga <= 0) {
       return galatIsian("Harga harus angka bulat lebih dari 0.", "harga");
     }
@@ -842,6 +1053,7 @@
       D.pesanGalat(PESAN_SIBUK);
       return;
     }
+    sembunyikanGalatHarga();
 
     const isian = bacaIsian();
     if (!isian.sah) {
@@ -1154,6 +1366,15 @@
 
     const tambah = D.el("tombol-tambah-mobil");
     if (tambah) tambah.addEventListener("click", bukaTambah);
+
+    const inputHarga = kontrolForm("harga");
+    if (inputHarga) {
+      inputHarga.addEventListener("input", tanganiInputHarga);
+      inputHarga.addEventListener("keydown", tanganiTombolHarga);
+      inputHarga.addEventListener("beforeinput", tanganiSebelumInputHarga);
+      inputHarga.addEventListener("paste", tanganiTempelHarga);
+      inputHarga.addEventListener("drop", tanganiJatuhHarga);
+    }
 
     const kembali = D.el("kembali-stok");
     if (kembali) {

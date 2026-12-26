@@ -269,6 +269,19 @@
   overflow-wrap: anywhere;
 }
 
+/* Pesan tempelan harga ditolak tampil tepat di bawah input harga. */
+.galat-isian {
+  display: block;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--galat-bg);
+  color: var(--galat-teks);
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .kartu {
   display: flex;
   flex-direction: column;

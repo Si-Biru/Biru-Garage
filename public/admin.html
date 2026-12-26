@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/dasar.css">
-  <link rel="stylesheet" href="/css/admin.css?v=3b2">
+  <link rel="stylesheet" href="/css/admin.css?v=3b3">
 </head>
 <body>
   <main class="masuk">
@@ -124,7 +124,7 @@
             <label>Nama mobil<input name="nama" type="text" maxlength="120" required autocomplete="off"></label>
             <label>Merek<input name="merek" type="text" maxlength="40" required autocomplete="off"></label>
             <label>Tahun<input name="tahun" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off"></label>
-            <label>Harga (Rp) — ketik angka tanpa titik<input name="harga" type="text" inputmode="numeric" required autocomplete="off"></label>
+            <label>Harga (Rp) — titik ribuan otomatis<input name="harga" type="text" inputmode="numeric" required autocomplete="off"><span id="harga-galat" class="galat-isian" role="alert" hidden></span></label>
             <label>Kilometer<input name="km" type="text" inputmode="numeric" value="0" required autocomplete="off"></label>
             <label>Warna<input name="warna" type="text" autocomplete="off"></label>
             <label>Transmisi
@@ -191,7 +191,7 @@
   <script src="/js/mfa.js"></script>
   <script src="/js/aal2.js"></script>
   <script src="/js/foto.js?v=3b2"></script>
-  <script src="/js/stok.js?v=3b2"></script>
+  <script src="/js/stok.js?v=3b4"></script>
   <script src="/js/admin.js"></script>
 </body>
 </html>
