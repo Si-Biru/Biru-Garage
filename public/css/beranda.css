@@ -354,7 +354,8 @@ body { overflow-wrap: break-word; overflow-wrap: anywhere; }
   color: #2A3560;
   text-align: center;
 }
-.foto-lapisan.foto-galat { background: rgba(243, 245, 250, 0.86); }
+.foto-lapisan.foto-galat,
+.foto-lapisan.foto-lambat { background: rgba(243, 245, 250, 0.86); }
 .foto-status-teks {
   font-size: 14px;
   font-weight: 700;

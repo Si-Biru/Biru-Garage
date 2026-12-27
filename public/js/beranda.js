@@ -130,15 +130,19 @@
     tautan.setAttribute("aria-label", "Lihat detail " + nama);
   }
 
-  function tampilGagalFoto(bingkai, urlDasar, nama, percobaan, prioritas) {
+  function tampilStatusFoto(bingkai, keadaan, urlDasar, nama, percobaan, prioritas) {
     bingkai.removeAttribute("aria-busy");
-    if (bingkai.querySelector(".foto-lapisan.foto-galat")) return;
+    const lambat = keadaan === "lambat";
+    const kelas = lambat ? "foto-lambat" : "foto-galat";
+    const lama = bingkai.querySelector(".foto-lapisan.foto-lambat, .foto-lapisan.foto-galat");
+    if (lama && lama.classList.contains(kelas)) return;
+    if (lama) lama.remove();
     const lap = document.createElement("div");
-    lap.className = "foto-lapisan foto-galat";
+    lap.className = "foto-lapisan " + kelas;
     const pesan = document.createElement("span");
     pesan.className = "foto-status-teks";
-    pesan.setAttribute("role", "alert");
-    pesan.textContent = "Foto gagal dimuat";
+    pesan.setAttribute("role", lambat ? "status" : "alert");
+    pesan.textContent = lambat ? "Foto masih dimuat..." : "Foto gagal dimuat";
     const tombol = document.createElement("button");
     tombol.type = "button";
     tombol.className = "tombol-coba-foto";
@@ -198,15 +202,14 @@
       bersih();
       if (gambar.parentNode === bingkai) gambar.remove();
       if (lapisan.parentNode === bingkai) lapisan.remove();
-      tampilGagalFoto(bingkai, urlDasar, nama, percobaan, prioritas);
+      tampilStatusFoto(bingkai, "galat", urlDasar, nama, percobaan, prioritas);
     }
 
     function lambat() {
       if (selesai || !masih()) return;
-      /* Gambar tetap dibiarkan dimuat; coba lagi hanya ditawarkan. */
-      bingkai.removeAttribute("aria-busy");
+      /* Gambar tetap dibiarkan dimuat; tawarkan coba lagi dengan teks masih dimuat. */
       if (lapisan.parentNode === bingkai) lapisan.remove();
-      tampilGagalFoto(bingkai, urlDasar, nama, percobaan, prioritas);
+      tampilStatusFoto(bingkai, "lambat", urlDasar, nama, percobaan, prioritas);
     }
 
     gambar.addEventListener("load", siap);

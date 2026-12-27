@@ -191,13 +191,14 @@
     return lap;
   }
 
-  function buatLapisanGagal(saatCoba) {
+  function buatLapisanStatus(saatCoba, keadaan) {
+    const lambat = keadaan === "lambat";
     const lap = document.createElement("div");
-    lap.className = "galeri-lapisan galat";
+    lap.className = "galeri-lapisan " + (lambat ? "lambat" : "galat");
     const p = document.createElement("p");
     p.className = "galeri-status-teks";
-    p.setAttribute("role", "alert");
-    p.textContent = "Foto gagal dimuat";
+    p.setAttribute("role", lambat ? "status" : "alert");
+    p.textContent = lambat ? "Foto masih dimuat..." : "Foto gagal dimuat";
     const tombol = document.createElement("button");
     tombol.type = "button";
     tombol.className = "tombol-coba-foto";
@@ -207,9 +208,13 @@
     return lap;
   }
 
-  function tampilLapisanGagal(wadah, saatCoba) {
-    if (wadah.querySelector(".galeri-lapisan.galat")) return;
-    wadah.append(buatLapisanGagal(saatCoba));
+  function tampilLapisanStatus(wadah, saatCoba, keadaan) {
+    const lambat = keadaan === "lambat";
+    const kelas = lambat ? "lambat" : "galat";
+    const lama = wadah.querySelector(".galeri-lapisan.galat, .galeri-lapisan.lambat");
+    if (lama && lama.classList.contains(kelas)) return;
+    if (lama) lama.remove();
+    wadah.append(buatLapisanStatus(saatCoba, keadaan));
   }
 
   function tampilkanFoto(wadah, url, alt, tokenValid, saatCoba) {
@@ -247,15 +252,15 @@
       wadah.removeAttribute("aria-busy");
       if (gambar.parentNode === wadah) gambar.remove();
       if (lapisanMemuat.parentNode === wadah) lapisanMemuat.remove();
-      tampilLapisanGagal(wadah, saatCoba);
+      tampilLapisanStatus(wadah, saatCoba, "galat");
     }
 
     function lambat() {
       if (selesai || !tokenValid()) return;
-      /* Jangan buang gambar yang masih bisa selesai dimuat; hanya tawarkan coba lagi. */
+      /* Jangan buang gambar yang masih bisa selesai dimuat; tawarkan coba lagi dengan teks masih dimuat. */
       wadah.removeAttribute("aria-busy");
       if (lapisanMemuat.parentNode === wadah) lapisanMemuat.remove();
-      tampilLapisanGagal(wadah, saatCoba);
+      tampilLapisanStatus(wadah, saatCoba, "lambat");
     }
 
     gambar.addEventListener("load", siap);
@@ -292,7 +297,7 @@
     const path = fotoSah[indeksFoto];
     const url0 = urlFoto(path);
     if (!url0) {
-      tampilLapisanGagal(wadah, cobaUlangFoto);
+      tampilLapisanStatus(wadah, cobaUlangFoto, "galat");
       return;
     }
     const url = urlFotoUlang(url0, percobaanFoto[indeksFoto] || 0);
@@ -317,7 +322,7 @@
     const path = fotoSah[indeksFoto];
     const url0 = urlFoto(path);
     if (!url0) {
-      tampilLapisanGagal(wadah, cobaUlangFoto);
+      tampilLapisanStatus(wadah, cobaUlangFoto, "galat");
       return;
     }
     const url = urlFotoUlang(url0, percobaanFoto[indeksFoto] || 0);

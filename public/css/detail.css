@@ -177,7 +177,8 @@ body {
   text-align: center;
   font-weight: 700;
 }
-.galeri-lapisan.galat { background: rgba(243, 245, 250, 0.86); }
+.galeri-lapisan.galat,
+.galeri-lapisan.lambat { background: rgba(243, 245, 250, 0.86); }
 .galeri-status-teks { font-size: 15px; line-height: 1.4; }
 .galeri-spinner {
   width: 32px;
@@ -433,7 +434,8 @@ body {
   object-fit: contain;
 }
 .dialog-panggung .galeri-lapisan { color: var(--putih); }
-.dialog-panggung .galeri-lapisan.galat { background: rgba(11, 18, 48, 0.9); }
+.dialog-panggung .galeri-lapisan.galat,
+.dialog-panggung .galeri-lapisan.lambat { background: rgba(11, 18, 48, 0.9); }
 .dialog-panggung .galeri-spinner {
   border-color: rgba(255, 255, 255, 0.25);
   border-top-color: var(--kuning);
