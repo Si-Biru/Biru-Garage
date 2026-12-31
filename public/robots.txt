@@ -1,3 +1,4 @@
 # Panel admin tidak untuk diindeks.
 User-agent: *
 Disallow: /admin.html
+Sitemap: https://biru-garage.netlify.app/sitemap.xml
